@@ -1,0 +1,83 @@
+﻿<#
+.SYNOPSIS
+  ATLab 公司版 OpenCode：設定安裝所需的使用者環境變數（Windows）。
+
+.DESCRIPTION
+  - 設定關閉對外連線的 OPENCODE_* 開關
+  - 設定每位使用者自己的 Gateway 網址與 key（key 以不回顯方式輸入，不寫進任何檔案）
+  - 以系統管理員身分執行且帶 -ManagedConfig 時，把填好的 managed 設定檔部署到 C:\ProgramData\opencode
+  - 偵測官方版 OpenCode 並提示移除，避免 PATH 先找到官方版
+
+  本腳本不含任何公司 endpoint、IP 或 key；這些值由執行的人輸入或由 IT 透過參數帶入。
+
+.EXAMPLE
+  # 一般使用者：只設定自己的環境變數（會互動詢問網址與 key）
+  powershell -ExecutionPolicy Bypass -File .\install-env.ps1
+
+.EXAMPLE
+  # IT（系統管理員）：另外部署 managed 設定檔
+  powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -ManagedConfig .\opencode.json
+#>
+[CmdletBinding()]
+param(
+  [string]$GatewayUrl,
+  [string]$ManagedConfig
+)
+
+$ErrorActionPreference = "Stop"
+
+# 1. 關閉對外連線的開關（使用者層級環境變數）
+$flags = [ordered]@{
+  # 版本檢查與更新（公司版程式已封鎖，這裡再設一次作為雙重保險）
+  "OPENCODE_DISABLE_AUTOUPDATE"   = "1"
+  # 不從 models.opencode.ai 抓模型清單（建置時已內嵌快照）
+  "OPENCODE_DISABLE_MODELS_FETCH" = "1"
+  # 不自動下載 LSP 語言伺服器，需要的 LSP 由 IT 預裝
+  "OPENCODE_DISABLE_LSP_DOWNLOAD" = "1"
+}
+foreach ($name in $flags.Keys) {
+  [Environment]::SetEnvironmentVariable($name, $flags[$name], "User")
+  Write-Host "已設定 $name=$($flags[$name])"
+}
+
+# 2. 每位使用者的 Gateway 網址與 key
+if (-not $GatewayUrl) {
+  $GatewayUrl = Read-Host "請輸入 KG Gateway 網址（向 IT 取得，例如 https://<gateway-host>/v1）"
+}
+if (-not $GatewayUrl) { throw "未輸入 Gateway 網址" }
+[Environment]::SetEnvironmentVariable("KG_GATEWAY_URL", $GatewayUrl, "User")
+Write-Host "已設定 KG_GATEWAY_URL"
+
+$secure = Read-Host "請輸入你個人的 KG Gateway key（輸入時不會顯示）" -AsSecureString
+$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+}
+if (-not $key) { throw "未輸入 key" }
+[Environment]::SetEnvironmentVariable("KG_GATEWAY_KEY", $key, "User")
+Remove-Variable key
+Write-Host "已設定 KG_GATEWAY_KEY（值未顯示）"
+
+# 3. managed 設定檔（僅系統管理員）
+if ($ManagedConfig) {
+  $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $isAdmin) { throw "部署 managed 設定檔需要以系統管理員身分執行" }
+  $dir = Join-Path $env:ProgramData "opencode"
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  Copy-Item -Force -Path $ManagedConfig -Destination (Join-Path $dir "opencode.json")
+  Write-Host "已部署 managed 設定檔到 $dir\opencode.json"
+}
+
+# 4. 偵測官方版 OpenCode
+$found = @(Get-Command opencode -All -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+if ($found.Count -gt 0) {
+  Write-Host ""
+  Write-Host "偵測到以下 opencode 執行檔，請確認 PATH 第一個是公司版；官方版（npm / scoop / choco 安裝）請先移除："
+  $found | ForEach-Object { Write-Host "  $_" }
+}
+
+Write-Host ""
+Write-Host "完成。請關閉並重新開啟終端機（含 VS Code 內建終端機）讓環境變數生效。"

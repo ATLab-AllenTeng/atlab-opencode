@@ -1,0 +1,51 @@
+# ATLab 公司版修改清單
+
+本檔列出 `atlab-main` 相對於 upstream（[anomalyco/opencode](https://github.com/anomalyco/opencode)）的所有公司修改。同步 upstream 發生衝突時，照本表逐項檢查；每個修改的 commit 訊息都帶 `[atlab]` 前綴，程式內的修改點都有 `[atlab]` 註解。
+
+```sh
+git log --oneline --grep='\[atlab\]' dev..atlab-main   # 列出全部公司 commit
+git grep -n '\[atlab\]'                                 # 列出全部程式修改點
+```
+
+- **目前基準**：upstream `v1.19.6`（2026-12 同步）
+- **範圍**：只做終端機版（CLI/TUI）；不做 VS Code 擴充、Desktop、Web
+- **Gateway**：OpenAI 相容格式；認證採每位使用者一把 key
+
+## 程式修改
+
+| # | 檔案 | 修改 | 原因（對應盤點表） |
+|---|---|---|---|
+| 1 | `packages/opencode/src/provider/provider.ts`（`custom()` 的 `opencode` loader） | 沒有明確 key 時回傳 `autoload: false`，不再用共用的 `"public"` key 自動載入 OpenCode Zen 免費模型 | opencode 免費模型：無 key 也會把完整對話送到 opencode.ai |
+| 2 | `packages/core/src/plugin/provider/opencode.ts`（`OpencodePlugin` catalog transform） | v2 provider 路徑同上：沒有 key 時不設 `"public"` key，所有 OpenCode 模型（含免費）一律 `enabled = false` | 同上（v2 路徑） |
+| 3 | `packages/opencode/src/installation/index.ts`（`Service.of(...)` 前） | `latest`／`info` 直接回報目前版本、不連任何 registry；`upgrade`／`upgradeMajor` 一律失敗並提示改由內部發佈點更新。背景檢查、`/update`、`opencode upgrade`、HTTP API 都經過這個 service | 自動更新：版本查詢連 GitHub、npm、Homebrew、Chocolatey，且可下載官方版覆蓋 |
+| 4 | `packages/core/src/flag/flag.ts` | `OPENCODE_DISABLE_AUTOUPDATE` 固定為 `true`，不看環境變數 | 同上；讓 TUI 不跑背景版本檢查、不出現升級提示 |
+
+對應測試調整（反映新行為，非略過）：
+
+- `packages/opencode/test/provider/provider.test.ts`：無 key 時改為斷言 opencode provider 不存在
+- `packages/core/test/plugin/provider-opencode.test.ts`：無 key 時改為斷言不設 `public` key、免費模型也停用
+- `packages/opencode/test/installation/installation.test.ts`：upstream 的 `latest`／`upgrade`／`upgradeMajor` 測試換成「atlab lockdown」測試，斷言不發 HTTP、不起子程序、升級一律失敗
+
+## Upstream 已處理、不需修改
+
+| 項目 | 說明 |
+|---|---|
+| `/share` 對話分享 | upstream v1.19.x 已下架分享功能：`SessionShare.share` 直接回錯誤 `Session sharing has been discontinued`，原 `share-next.ts` 與 opncd.ai 網址已從原始碼移除（`git grep opncd` 無結果）。計劃中「share 預設停用並移除 opncd.ai 網址」因此不需改程式；managed 設定仍保留 `"share": "disabled"` 防 upstream 日後恢復 |
+| `OPENCODE_DISABLE_SHARE` | 隨 share 下架已不存在，安裝環境變數不再設定 |
+| 自動安裝 | upstream 已改為「只檢查、不自動安裝」，但檢查本身仍會連外，所以第 3、4 項仍需要 |
+
+## 新增檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `ATLAB_CHANGES.md` | 本修改清單 |
+| `atlab/README.md` | 分支規則、同步流程、部署與安裝說明 |
+| `atlab/opencode.managed.example.jsonc` | managed 設定範本（無真值，全部 `{env:...}` 佔位） |
+| `atlab/install-env.ps1` | Windows 安裝腳本：設定環境變數、（系統管理員）部署 managed 設定、偵測官方版 |
+
+## 已知限制與後續（第二階段）
+
+- **外掛可改寫設定**：外掛的 `config` hook 在 managed 設定之後執行，能改 `enabled_providers`。第二階段評估禁用外掛或 npm 內部鏡像；第一階段靠「不安裝外掛」的使用規範
+- **`opencode upgrade` 文字**：無參數執行時仍會印出 upstream 的「OpenCode 2 is available」提示（不連外、無法安裝），第二階段一併清理
+- **Console 帳號登入、GitHub agent 指令、網頁 UI 內嵌**：依計劃放第二階段
+- **Repo 內禁止放**：公司 endpoint、IP、API key。範本與腳本只能用佔位符

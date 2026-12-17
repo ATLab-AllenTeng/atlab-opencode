@@ -382,7 +382,22 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
       }),
     }
 
-    return Service.of(result)
+    // [atlab] Company build: never query public registries (npm, GitHub, Homebrew, Chocolatey) or install
+    // upstream releases. Every update path (background check, /update, `opencode upgrade`, HTTP API) goes
+    // through this service, so blocking here covers them all. Updates ship from the internal distribution point.
+    const blocked = () =>
+      Effect.fail(
+        new UpgradeFailedError({
+          stderr: "This is the ATLab company build. Install updates from the internal distribution point.",
+        }),
+      )
+    return Service.of({
+      ...result,
+      info: () => Effect.succeed({ version: InstallationVersion, latest: InstallationVersion }),
+      latest: () => Effect.succeed(InstallationVersion),
+      upgrade: blocked,
+      upgradeMajor: blocked,
+    })
   }),
 )
 
