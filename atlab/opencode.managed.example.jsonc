@@ -1,0 +1,55 @@
+// ATLab 公司版 OpenCode managed 設定範本
+//
+// 這是「沒有真值」的範本，可以放在 public repo。真正的 Gateway 網址與每人的 key
+// 由安裝腳本設成使用者環境變數，這裡只用 {env:...} 佔位。
+//
+// 部署位置（需系統管理員權限才能寫入，一般使用者無法修改）：
+//   Windows: C:\ProgramData\opencode\opencode.json
+//   macOS:   /Library/Application Support/opencode/opencode.json
+//   Linux:   /etc/opencode/opencode.json
+//
+// managed 目錄最後載入、優先權最高，會蓋掉使用者在全域、專案或環境變數中的同名設定。
+// 部署前請把 <模型名稱> 換成 Gateway 實際接受的 deployment / model 名稱，並移除本段註解以外的佔位符。
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // 只允許公司 Gateway 一個 provider（陣列整個取代，使用者無法追加）
+  "enabled_providers": ["kg-gateway"],
+
+  "provider": {
+    "kg-gateway": {
+      // Gateway 走 OpenAI 相容格式（後端為 Azure 模型）
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "KG Gateway",
+      "options": {
+        // 例：https://<gateway-host>/v1 —— 實際值只放在使用者環境變數，不進 repo
+        "baseURL": "{env:KG_GATEWAY_URL}",
+        // 每位使用者一把 key，Gateway 端可追到人、可個別停用
+        "apiKey": "{env:KG_GATEWAY_KEY}"
+      },
+      "models": {
+        "<模型名稱>": {
+          "name": "<顯示名稱>",
+          "tool_call": true
+          // 視 Gateway 實際限制補上：
+          // "limit": { "context": 128000, "output": 16384 }
+        }
+      }
+    }
+  },
+
+  "model": "kg-gateway/<模型名稱>",
+  // 產生標題等小任務用的模型；明確設定，避免在自訂 provider 上依內建規則亂挑
+  "small_model": "kg-gateway/<模型名稱>",
+
+  // share 功能 upstream v1.19.x 已下架；仍明確設 disabled，防止日後 upstream 恢復
+  "share": "disabled",
+
+  // 不檢查、不下載官方版本（公司版程式本身也已封鎖）
+  "autoupdate": false,
+
+  "permission": {
+    // 模型自行抓外部網址前一律詢問（網址參數可能夾帶內容）
+    "webfetch": "ask"
+  }
+}

@@ -1,0 +1,91 @@
+# ATLab 公司版 OpenCode
+
+KG FW/SW 團隊使用的 OpenCode 公司版（只做終端機版）。目標是對話與程式碼只送到 KG LLM Gateway，不送到 opencode.ai、GitHub 或其他第三方。所有修改列在根目錄的 [`ATLAB_CHANGES.md`](../ATLAB_CHANGES.md)。
+
+> 本 repo 是 **public**：不放任何公司 endpoint、IP、API key。範本一律用 `{env:...}` 或 `<...>` 佔位。
+
+## 分支規則
+
+| 分支 | 內容 | 規則 |
+|---|---|---|
+| `dev` | upstream 鏡像 | 只 fast-forward 到 upstream 正式版 tag，**不放任何公司 commit** |
+| `atlab-main` | 公司版 | 所有公司修改都在這裡；只透過 PR 合入 |
+| 其他工作分支 | 單一修改 | 從 `atlab-main` 開，PR 回 `atlab-main` |
+
+- 公司修改的 commit 訊息加 `[atlab]` 前綴，程式修改點加 `// [atlab]` 註解
+- 能用 managed 設定解決的就不改程式；非改不可時集中在少數檔案、改動越小越好
+- 每次新增／調整修改都同步更新 `ATLAB_CHANGES.md`
+
+## 同步 upstream 流程
+
+只跟 upstream **正式版 tag**，不跟 upstream `dev` 最新。
+
+```sh
+git remote add upstream https://github.com/anomalyco/opencode   # 第一次
+git fetch upstream --tags
+git ls-remote --tags upstream 'v1.*' | sort -t/ -k3 -V | tail    # 找最新正式版
+
+# 1. dev 快轉到新 tag
+git checkout dev && git merge --ff-only vX.Y.Z && git push origin dev
+
+# 2. 在工作分支把 tag merge 進公司版，PR 回 atlab-main
+git checkout -b sync-vX.Y.Z origin/atlab-main
+git merge vX.Y.Z
+git grep -n '\[atlab\]'          # 確認每個修改點都還在，對照 ATLAB_CHANGES.md
+```
+
+同步後必做：
+
+1. `packages/opencode`、`packages/core`、`packages/tui` 各跑 `bun typecheck`；`packages/opencode` 跑 `bun test test/installation test/provider`，`packages/core` 跑 `bun test test/plugin/provider-opencode.test.ts`
+2. 搜尋 upstream 新增的外部網址，和上一版比對：`git diff vOLD vNEW -- packages/opencode/src packages/core/src | grep -oE 'https?://[a-zA-Z0-9.-]+' | sort -u`
+3. 重跑開發計劃中的驗收（網路隔離測試）
+4. 更新 `ATLAB_CHANGES.md` 的「目前基準」
+
+## GitHub Actions
+
+fork 從 upstream 帶來的 workflow（發佈、部署、issue 機器人等）都不適用公司版，repo 設定須關閉：**Settings → Actions → General → Actions permissions → Disable actions**。用 repo 設定而不是刪檔，同步 upstream 時才不會產生衝突。
+
+## 部署與安裝（Windows）
+
+設定分三層：
+
+| 層 | 內容 | 誰負責 |
+|---|---|---|
+| repo | `atlab/opencode.managed.example.jsonc`（無真值的範本） | 開發 |
+| managed 目錄 | 填好模型名稱的 `C:\ProgramData\opencode\opencode.json`，一般使用者無寫入權限 | IT |
+| 使用者環境變數 | `KG_GATEWAY_URL`、`KG_GATEWAY_KEY`（每人一把） | 使用者（安裝腳本） |
+
+managed 目錄最後載入、優先權最高，使用者在專案 `opencode.json` 或全域設定中加的 provider、share、autoupdate 都會被蓋掉。macOS 為 `/Library/Application Support/opencode/`，Linux 為 `/etc/opencode/`。
+
+### IT：準備 managed 設定
+
+1. 複製 `atlab/opencode.managed.example.jsonc`，把 `<模型名稱>`、`<顯示名稱>` 換成 Gateway 實際接受的值，存成 `opencode.json`（不要 commit 回 repo）
+2. 以系統管理員執行：`powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -ManagedConfig .\opencode.json`
+
+### 使用者：設定個人環境變數
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-env.ps1
+```
+
+腳本會設定以下使用者環境變數，並以不回顯方式詢問個人 key：
+
+| 變數 | 值 | 用途 |
+|---|---|---|
+| `OPENCODE_DISABLE_AUTOUPDATE` | `1` | 不檢查／下載官方版（程式本身也已封鎖，雙重保險） |
+| `OPENCODE_DISABLE_MODELS_FETCH` | `1` | 不從 models.opencode.ai 抓模型清單 |
+| `OPENCODE_DISABLE_LSP_DOWNLOAD` | `1` | 不自動下載 LSP，需要的由 IT 預裝 |
+| `KG_GATEWAY_URL` | 向 IT 取得 | Gateway 網址（OpenAI 相容端點） |
+| `KG_GATEWAY_KEY` | 個人 key | 每人一把，Gateway 端可追到人、可個別停用 |
+
+**不要用 `opencode auth login` 存 key**：它會把 key 以明文存在使用者資料夾的 `auth.json`。
+
+設定後重開終端機。VS Code 使用者在 VS Code 內建終端機直接執行 `opencode` 即可（不提供擴充）。
+
+### 對話紀錄與離職清除
+
+對話存在本機 SQLite（使用者資料夾下的 `opencode` 資料目錄），不離開電腦。離職或換機時刪除該目錄，並移除 `KG_GATEWAY_KEY` 環境變數、在 Gateway 端停用該使用者的 key。
+
+## 授權
+
+MIT。發佈時需附上根目錄原 `LICENSE` 與著作權聲明。
