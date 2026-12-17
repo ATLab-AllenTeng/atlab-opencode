@@ -174,12 +174,10 @@ export const OpencodePlugin = define<HttpClient.HttpClient | EventV2.Service | S
       const item = catalog.provider.get(ProviderV2.ID.opencode)
       if (!item) return
       const hasKey = Boolean(process.env.OPENCODE_API_KEY || connected || item.provider.request.body.apiKey)
-      catalog.provider.update(item.provider.id, (provider) => {
-        if (!hasKey) provider.request.body.apiKey = "public"
-      })
       if (hasKey) return
+      // [atlab] Company build: without an explicit key, disable every OpenCode model (free ones included)
+      // instead of falling back to the shared "public" key, so prompts cannot reach opencode.ai by default.
       for (const model of item.models.values()) {
-        if (!model.cost.some((cost) => cost.input > 0)) continue
         catalog.model.update(item.provider.id, model.id, (draft) => {
           draft.enabled = false
         })
