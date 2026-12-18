@@ -41,8 +41,9 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 |---|---|
 | `ATLAB_CHANGES.md` | 本修改清單 |
 | `atlab/README.md` | 分支規則、同步流程、部署與安裝說明 |
-| `atlab/opencode.managed.example.jsonc` | managed 設定範本（無真值，全部 `{env:...}` 佔位） |
-| `atlab/install-env.ps1` | Windows 安裝腳本：安裝執行檔並放到 PATH 最前面、設定環境變數、（系統管理員）部署 managed 設定、偵測官方版 |
+| `atlab/opencode.managed.example.jsonc` | managed 設定範本：鎖定 provider 與可用模型清單，網址與 key 用 `{env:...}` 佔位；刻意不設 `model`，讓使用者的 `.json` 可以覆蓋 |
+| `atlab/opencode.user.json` | 使用者預設模型（`model-router`），安裝腳本只在沒有個人設定檔時建立 |
+| `atlab/install-env.ps1` | Windows 安裝腳本：安裝執行檔並放到 PATH 最前面、設定環境變數、建立預設個人設定、（系統管理員）部署 managed 設定、偵測官方版 |
 | `atlab/package-windows.sh` | 建置 Windows x64 安裝包：版號 `<upstream>-atlab.<N>`、channel `latest`、不內嵌 models.dev 與網頁 UI、附 ripgrep（驗 SHA256） |
 
 ## 已知限制與後續（第二階段）

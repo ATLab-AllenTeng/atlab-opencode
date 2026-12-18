@@ -54,7 +54,7 @@ bun install
 ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次公司修改就用 N
 ```
 
-產出 `packages/opencode/dist/atlab-opencode-<upstream版號>-atlab.<N>-windows-x64.zip`，最後一行印出 SHA256。內容：`opencode.exe`、`rg.exe`、`install-env.ps1`、`opencode.managed.example.jsonc`、本說明與 LICENSE 檔。
+產出 `packages/opencode/dist/atlab-opencode-<upstream版號>-atlab.<N>-windows-x64.zip`，最後一行印出 SHA256。內容：`opencode.exe`、`rg.exe`、`install-env.ps1`、`opencode.managed.example.jsonc`、`opencode.user.json`、本說明與 LICENSE 檔。
 
 - 版號例：`1.19.6-atlab.1`；channel 設 `latest`，資料庫檔名與官方版相同（`opencode.db`）
 - 不內嵌 models.dev 模型目錄（公司版只用 Gateway）、不內嵌網頁 UI（只做終端機版）、不設 Sentry
@@ -68,14 +68,15 @@ ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次
 | 層 | 內容 | 誰負責 |
 |---|---|---|
 | repo | `atlab/opencode.managed.example.jsonc`（無真值的範本） | 開發 |
-| managed 目錄 | 填好模型名稱的 `C:\ProgramData\opencode\opencode.json`，一般使用者無寫入權限 | IT |
+| managed 目錄 | `C:\ProgramData\opencode\opencode.json`：鎖定 provider 與可用模型清單，一般使用者無寫入權限 | IT |
+| 使用者全域設定 | `%USERPROFILE%\.config\opencode\opencode.json`：預設模型 `model-router`，使用者可改 | 安裝腳本建立（已存在則不動） |
 | 使用者環境變數 | `KG_GATEWAY_URL`、`KG_GATEWAY_KEY`（每人一把） | 使用者（安裝腳本） |
 
 managed 目錄最後載入、優先權最高，使用者在專案 `opencode.json` 或全域設定中加的 provider、share、autoupdate 都會被蓋掉。macOS 為 `/Library/Application Support/opencode/`，Linux 為 `/etc/opencode/`。
 
 ### IT：準備 managed 設定
 
-1. 複製 `atlab/opencode.managed.example.jsonc`，把 `<模型名稱>`、`<顯示名稱>` 換成 Gateway 實際接受的值，存成 `opencode.json`（不要 commit 回 repo）
+1. 複製 `atlab/opencode.managed.example.jsonc` 存成 `opencode.json`；模型清單須與 Gateway 的 `GET /v1/models` 一致，有增減時同步修改
 2. 以系統管理員執行：`powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -ManagedConfig .\opencode.json`
 
 ### 使用者：設定個人環境變數
@@ -101,6 +102,19 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 **不要用 `opencode auth login` 存 key**：它會把 key 以明文存在使用者資料夾的 `auth.json`。
 
 設定後重開終端機。VS Code 使用者在 VS Code 內建終端機直接執行 `opencode` 即可（不提供擴充）。
+
+### 選擇模型
+
+managed 設定只決定「能用哪些模型」，**不指定**用哪個。預設模型來自安裝腳本建立的個人設定檔（`model-router`，由 Gateway 依請求自動分配模型）。生效順序由高到低：
+
+1. 啟動參數 `opencode --model kg-gateway/gpt-5.1`
+2. 專案 `opencode.json` 的 `"model"`（只影響該專案）
+3. 個人 `%USERPROFILE%\.config\opencode\opencode.json` 的 `"model"`（預設 `kg-gateway/model-router`）
+4. 以上都沒設時：上次用過的模型；再沒有就依 OpenCode 內建規則從清單挑一個（不一定是 `model-router`）
+
+在 TUI 裡用 `/models` 切換只對這次執行有效，重開後會回到設定檔的 `"model"`；要長期換預設模型，改個人或專案的 `opencode.json`。
+
+`"small_model"`（產生標題、摘要等小任務）規則相同，預設也是 `model-router`。不論哪一層，都只能用 `kg-gateway` 的模型，請求只會送到 Gateway；其他 provider 會被 `enabled_providers` 擋掉。
 
 ### 對話紀錄與離職清除
 
