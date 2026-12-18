@@ -113,7 +113,22 @@ const allTargets: {
   },
 ]
 
-const targets = singleFlag
+// [atlab] `--target=windows-x64[,linux-x64...]` builds only the named targets (os-arch, with an optional
+// -baseline or -musl suffix), so the company build does not compile every upstream platform.
+const targetFilter = process.argv
+  .find((arg) => arg.startsWith("--target="))
+  ?.slice("--target=".length)
+  .split(",")
+
+const targets = targetFilter
+  ? allTargets.filter((item) =>
+      targetFilter.includes(
+        [item.os === "win32" ? "windows" : item.os, item.arch, item.avx2 === false ? "baseline" : undefined, item.abi]
+          .filter(Boolean)
+          .join("-"),
+      ),
+    )
+  : singleFlag
   ? allTargets.filter((item) => {
       if (item.os !== process.platform || item.arch !== process.arch) {
         return false
