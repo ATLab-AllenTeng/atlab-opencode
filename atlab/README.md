@@ -63,6 +63,8 @@ ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次
 
 ## 部署與安裝（Windows）
 
+發佈前先照 [`ACCEPTANCE.md`](ACCEPTANCE.md) 在測試機驗收。
+
 設定分三層：
 
 | 層 | 內容 | 誰負責 |
