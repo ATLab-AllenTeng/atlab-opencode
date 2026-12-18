@@ -45,6 +45,22 @@ git grep -n '\[atlab\]'          # 確認每個修改點都還在，對照 ATLAB
 
 fork 從 upstream 帶來的 workflow（發佈、部署、issue 機器人等）都不適用公司版，repo 設定須關閉：**Settings → Actions → General → Actions permissions → Disable actions**。用 repo 設定而不是刪檔，同步 upstream 時才不會產生衝突。
 
+## 建置 Windows 安裝包
+
+由指定工程師在乾淨的建置機（Linux 或 macOS，需 `bun`、`curl`、`zip`、`unzip`）上執行：
+
+```sh
+bun install
+ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次公司修改就用 N
+```
+
+產出 `packages/opencode/dist/atlab-opencode-<upstream版號>-atlab.<N>-windows-x64.zip`，最後一行印出 SHA256。內容：`opencode.exe`、`rg.exe`、`install-env.ps1`、`opencode.managed.example.jsonc`、本說明與 LICENSE 檔。
+
+- 版號例：`1.19.6-atlab.1`；channel 設 `latest`，資料庫檔名與官方版相同（`opencode.db`）
+- 不內嵌 models.dev 模型目錄（公司版只用 Gateway）、不內嵌網頁 UI（只做終端機版）、不設 Sentry
+- 安裝包放公司內部檔案伺服器並公告 SHA256，**不要上傳到 GitHub Releases**（repo 是 public）
+- 若 `bun install` 因 Web/Desktop 套件的依賴下載失敗，可在原生模組已安裝時加 `--skip-install`
+
 ## 部署與安裝（Windows）
 
 設定分三層：
@@ -64,18 +80,22 @@ managed 目錄最後載入、優先權最高，使用者在專案 `opencode.json
 
 ### 使用者：設定個人環境變數
 
+解壓安裝包後，在該資料夾執行：
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 ```
 
-腳本會設定以下使用者環境變數，並以不回顯方式詢問個人 key：
+腳本會把 `opencode.exe`、`rg.exe` 安裝到 `%LOCALAPPDATA%\Programs\atlab-opencode` 並放到使用者 PATH 最前面。注意 Windows 會先找系統 PATH 再找使用者 PATH：若官方版是用 Chocolatey 等方式裝在系統 PATH，必須先移除，腳本最後會列出偵測到的 `opencode`。
+
+接著設定以下使用者環境變數，並以不回顯方式詢問個人 key：
 
 | 變數 | 值 | 用途 |
 |---|---|---|
 | `OPENCODE_DISABLE_AUTOUPDATE` | `1` | 不檢查／下載官方版（程式本身也已封鎖，雙重保險） |
 | `OPENCODE_DISABLE_MODELS_FETCH` | `1` | 不從 models.opencode.ai 抓模型清單 |
 | `OPENCODE_DISABLE_LSP_DOWNLOAD` | `1` | 不自動下載 LSP，需要的由 IT 預裝 |
-| `KG_GATEWAY_URL` | 向 IT 取得 | Gateway 網址（OpenAI 相容端點） |
+| `KG_GATEWAY_URL` | 向 IT 取得 | Gateway 網址（OpenAI 相容端點，以 `/v1` 結尾） |
 | `KG_GATEWAY_KEY` | 個人 key | 每人一把，Gateway 端可追到人、可個別停用 |
 
 **不要用 `opencode auth login` 存 key**：它會把 key 以明文存在使用者資料夾的 `auth.json`。

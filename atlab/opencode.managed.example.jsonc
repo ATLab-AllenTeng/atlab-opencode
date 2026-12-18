@@ -22,7 +22,7 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "KG Gateway",
       "options": {
-        // 例：https://<gateway-host>/v1 —— 實際值只放在使用者環境變數，不進 repo
+        // 須為 OpenAI 相容端點、以 /v1 結尾，例：https://<gateway-host>/<path>/v1；實際值只放在使用者環境變數，不進 repo
         "baseURL": "{env:KG_GATEWAY_URL}",
         // 每位使用者一把 key，Gateway 端可追到人、可個別停用
         "apiKey": "{env:KG_GATEWAY_KEY}"

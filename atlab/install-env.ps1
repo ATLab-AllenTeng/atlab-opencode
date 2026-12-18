@@ -3,6 +3,7 @@
   ATLab 公司版 OpenCode：設定安裝所需的使用者環境變數（Windows）。
 
 .DESCRIPTION
+  - 與 opencode.exe 放在同一資料夾執行時，安裝 opencode.exe、rg.exe 到 %LOCALAPPDATA%\Programs\atlab-opencode 並放到使用者 PATH 最前面
   - 設定關閉對外連線的 OPENCODE_* 開關
   - 設定每位使用者自己的 Gateway 網址與 key（key 以不回顯方式輸入，不寫進任何檔案）
   - 以系統管理員身分執行且帶 -ManagedConfig 時，把填好的 managed 設定檔部署到 C:\ProgramData\opencode
@@ -25,6 +26,23 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# 0. 安裝執行檔（安裝包內的 opencode.exe 與 rg.exe），並放到使用者 PATH 最前面
+$installDir = Join-Path $env:LOCALAPPDATA "Programs\atlab-opencode"
+if (Test-Path (Join-Path $PSScriptRoot "opencode.exe")) {
+  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+  foreach ($file in @("opencode.exe", "rg.exe")) {
+    $source = Join-Path $PSScriptRoot $file
+    if (Test-Path $source) {
+      Copy-Item -Force -Path $source -Destination $installDir
+      Write-Host "已安裝 $file 到 $installDir"
+    }
+  }
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  $entries = @($userPath -split ";" | Where-Object { $_ -and ($_.TrimEnd("\") -ne $installDir.TrimEnd("\")) })
+  [Environment]::SetEnvironmentVariable("Path", (@($installDir) + $entries) -join ";", "User")
+  Write-Host "已把 $installDir 放到使用者 PATH 最前面"
+}
 
 # 1. 關閉對外連線的開關（使用者層級環境變數）
 $flags = [ordered]@{

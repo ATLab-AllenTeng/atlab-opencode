@@ -19,6 +19,7 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 | 2 | `packages/core/src/plugin/provider/opencode.ts`（`OpencodePlugin` catalog transform） | v2 provider 路徑同上：沒有 key 時不設 `"public"` key，所有 OpenCode 模型（含免費）一律 `enabled = false` | 同上（v2 路徑） |
 | 3 | `packages/opencode/src/installation/index.ts`（`Service.of(...)` 前） | `latest`／`info` 直接回報目前版本、不連任何 registry；`upgrade`／`upgradeMajor` 一律失敗並提示改由內部發佈點更新。背景檢查、`/update`、`opencode upgrade`、HTTP API 都經過這個 service | 自動更新：版本查詢連 GitHub、npm、Homebrew、Chocolatey，且可下載官方版覆蓋 |
 | 4 | `packages/core/src/flag/flag.ts` | `OPENCODE_DISABLE_AUTOUPDATE` 固定為 `true`，不看環境變數 | 同上；讓 TUI 不跑背景版本檢查、不出現升級提示 |
+| 5 | `packages/opencode/script/build.ts`（`targets`） | 新增 `--target=windows-x64[,...]`，只建指定平台 | 建置：upstream 只能建全部 12 個平台或本機平台 |
 
 對應測試調整（反映新行為，非略過）：
 
@@ -41,7 +42,8 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 | `ATLAB_CHANGES.md` | 本修改清單 |
 | `atlab/README.md` | 分支規則、同步流程、部署與安裝說明 |
 | `atlab/opencode.managed.example.jsonc` | managed 設定範本（無真值，全部 `{env:...}` 佔位） |
-| `atlab/install-env.ps1` | Windows 安裝腳本：設定環境變數、（系統管理員）部署 managed 設定、偵測官方版 |
+| `atlab/install-env.ps1` | Windows 安裝腳本：安裝執行檔並放到 PATH 最前面、設定環境變數、（系統管理員）部署 managed 設定、偵測官方版 |
+| `atlab/package-windows.sh` | 建置 Windows x64 安裝包：版號 `<upstream>-atlab.<N>`、channel `latest`、不內嵌 models.dev 與網頁 UI、附 ripgrep（驗 SHA256） |
 
 ## 已知限制與後續（第二階段）
 
