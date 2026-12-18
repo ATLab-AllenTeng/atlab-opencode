@@ -26,7 +26,9 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -ManagedConfig .\open
 powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 ```
 
-- [ ] 兩次執行都沒有紅字錯誤；輸入 key 時畫面不顯示
+輸入 key 時：先把 key 複製到剪貼簿，提示出現時**直接按 Enter**（不要在隱藏輸入欄按 Ctrl+V，Windows PowerShell 會輸入看不見的控制字元）。
+
+- [ ] 兩次執行都沒有紅字錯誤；腳本顯示 `已設定 KG_GATEWAY_KEY（長度 N，結尾 ...xxxx）`，長度與結尾和你的 key 相符
 - [ ] 腳本最後列出的 `opencode` 只有 `%LOCALAPPDATA%\Programs\atlab-opencode\opencode.exe` 一個
 
 **關掉並重開終端機**，再檢查：
@@ -37,7 +39,7 @@ where.exe rg                            # 須找得到（同一個資料夾）
 opencode --version                      # 須是安裝包的版號，例如 1.19.6-atlab.2
 Test-Path C:\ProgramData\opencode\opencode.json                     # True
 Get-Content "$HOME\.config\opencode\opencode.json"                  # model 為 kg-gateway/model-router
-[bool][Environment]::GetEnvironmentVariable("KG_GATEWAY_KEY","User")  # True（不印出 key）
+[Environment]::GetEnvironmentVariable("KG_GATEWAY_KEY","User") -match '^[A-Za-z0-9._~+/=-]{16,}$'  # True（不印出 key）
 opencode models                         # 只列出 kg-gateway/ 開頭的模型
 ```
 

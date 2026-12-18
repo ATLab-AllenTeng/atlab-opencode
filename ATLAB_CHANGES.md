@@ -50,6 +50,7 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 ## 已知限制與後續（第二階段）
 
 - **外掛可改寫設定**：外掛的 `config` hook 在 managed 設定之後執行，能改 `enabled_providers`。第二階段評估禁用外掛或 npm 內部鏡像；第一階段靠「不安裝外掛」的使用規範
+- **設定檔解析錯誤會印出 key**：upstream 把 `{env:...}` 原樣代入後再解析，managed 設定檔任何一處語法錯誤時，錯誤訊息會印出代入後的全文（含 Gateway 網址與 key）。安裝腳本已驗證 key 格式避免最常見的成因（Ctrl+V 控制字元）；managed 設定檔改動後先在測試機跑 `opencode models` 確認
 - **`opencode upgrade` 文字**：無參數執行時仍會印出 upstream 的「OpenCode 2 is available」提示（不連外、無法安裝），第二階段一併清理
 - **Console 帳號登入、GitHub agent 指令、網頁 UI 內嵌**：依計劃放第二階段
 - **Repo 內禁止放**：公司 endpoint、IP、API key。範本與腳本只能用佔位符

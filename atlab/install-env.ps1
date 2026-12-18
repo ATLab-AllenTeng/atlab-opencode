@@ -6,7 +6,7 @@
   - 與 opencode.exe 放在同一資料夾執行時，安裝 opencode.exe、rg.exe 到 %LOCALAPPDATA%\Programs\atlab-opencode 並放到使用者 PATH 最前面
   - 設定關閉對外連線的 OPENCODE_* 開關
   - 使用者還沒有個人設定檔時，建立 ~/.config/opencode/opencode.json，預設模型為 model-router
-  - 設定每位使用者自己的 Gateway 網址與 key（key 以不回顯方式輸入，不寫進任何檔案）
+  - 設定每位使用者自己的 Gateway 網址與 key（key 從剪貼簿讀取或不回顯輸入，驗證格式後才寫入，不寫進任何檔案）
   - 以系統管理員身分執行且帶 -ManagedConfig 時，把填好的 managed 設定檔部署到 C:\ProgramData\opencode
   - 偵測官方版 OpenCode 並提示移除，避免 PATH 先找到官方版
 
@@ -61,23 +61,36 @@ foreach ($name in $flags.Keys) {
 
 # 2. 每位使用者的 Gateway 網址與 key
 if (-not $GatewayUrl) {
-  $GatewayUrl = Read-Host "請輸入 KG Gateway 網址（向 IT 取得，例如 https://<gateway-host>/v1）"
+  $GatewayUrl = Read-Host "請輸入 KG Gateway 網址（向 IT 取得，須以 /v1 結尾）"
 }
-if (-not $GatewayUrl) { throw "未輸入 Gateway 網址" }
+$GatewayUrl = "$GatewayUrl".Trim().TrimEnd("/")
+if ($GatewayUrl -notmatch '^https://[^\s"\\]+/v1$') {
+  throw "Gateway 網址格式不對：須為 https:// 開頭、/v1 結尾，且不含空白或引號"
+}
 [Environment]::SetEnvironmentVariable("KG_GATEWAY_URL", $GatewayUrl, "User")
 Write-Host "已設定 KG_GATEWAY_URL"
 
-$secure = Read-Host "請輸入你個人的 KG Gateway key（輸入時不會顯示）" -AsSecureString
+# Windows PowerShell 的隱藏輸入不支援 Ctrl+V 貼上（會輸入看不見的 ^V 控制字元），
+# 所以提供「先複製 key，直接按 Enter 從剪貼簿讀取」的方式。
+Write-Host "設定個人 KG Gateway key：請先把 key 複製到剪貼簿，再直接按 Enter；或逐字手動輸入（不會顯示）。"
+$secure = Read-Host "key" -AsSecureString
 $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
   $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
 } finally {
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
 }
-if (-not $key) { throw "未輸入 key" }
+if (-not $key) { $key = "$(Get-Clipboard -Raw)" }
+$key = $key.Trim()
+# key 會原樣代入 managed 設定檔的 JSON 字串，只接受可見的 token 字元，避免控制字元、空白或引號讓設定檔解析失敗
+if ($key -notmatch '^[A-Za-z0-9._~+/=-]{16,}$') {
+  $length = $key.Length
+  Remove-Variable key
+  throw "key 格式不對（長度 $length，含不可見字元、空白、引號或少於 16 字元），未寫入。請重新複製 key 後再執行一次。"
+}
 [Environment]::SetEnvironmentVariable("KG_GATEWAY_KEY", $key, "User")
+Write-Host "已設定 KG_GATEWAY_KEY（長度 $($key.Length)，結尾 ...$($key.Substring($key.Length - 4))）"
 Remove-Variable key
-Write-Host "已設定 KG_GATEWAY_KEY（值未顯示）"
 
 # 2.5 使用者預設模型（model-router）：只在使用者還沒有全域設定檔時建立，不覆蓋既有檔案。
 #     managed 設定不寫 model，所以使用者的全域或專案 opencode.json 寫了 model 就以它為主。
