@@ -9,7 +9,9 @@
 //   Linux:   /etc/opencode/opencode.json
 //
 // managed 目錄最後載入、優先權最高，會蓋掉使用者在全域、專案或環境變數中的同名設定。
-// 部署前請把 <模型名稱> 換成 Gateway 實際接受的 deployment / model 名稱，並移除本段註解以外的佔位符。
+// 這裡只鎖「能連哪裡、能用哪些模型」；預設用哪個模型（model / small_model）刻意不寫在這裡，
+// 由 opencode.user.json（預設 model-router）提供，使用者的全域或專案 opencode.json 可以覆蓋。
+// models 清單須與 Gateway 的 GET /v1/models 一致。
 {
   "$schema": "https://opencode.ai/config.json",
 
@@ -22,25 +24,22 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "KG Gateway",
       "options": {
-        // 例：https://<gateway-host>/v1 —— 實際值只放在使用者環境變數，不進 repo
+        // 須為 OpenAI 相容端點、以 /v1 結尾，例：https://<gateway-host>/<path>/v1；實際值只放在使用者環境變數，不進 repo
         "baseURL": "{env:KG_GATEWAY_URL}",
         // 每位使用者一把 key，Gateway 端可追到人、可個別停用
         "apiKey": "{env:KG_GATEWAY_KEY}"
       },
       "models": {
-        "<模型名稱>": {
-          "name": "<顯示名稱>",
-          "tool_call": true
-          // 視 Gateway 實際限制補上：
-          // "limit": { "context": 128000, "output": 16384 }
-        }
+        // Gateway 端依請求自動分配模型（預設）
+        "model-router": { "name": "Model Router（自動）", "tool_call": true },
+        "gpt-5.1": { "name": "GPT-5.1", "tool_call": true },
+        "gpt-5.6-terra": { "name": "GPT-5.6 Terra", "tool_call": true },
+        // Gateway 上實際對應 gpt-5-mini
+        "gpt-4o-mini": { "name": "GPT-4o mini", "tool_call": true }
+        // 不列入：*-pool-2/3（Gateway 負載分流用）、text-embedding-3-large（非對話模型）、o4-mini（Azure 已淘汰，回 410）
       }
     }
   },
-
-  "model": "kg-gateway/<模型名稱>",
-  // 產生標題等小任務用的模型；明確設定，避免在自訂 provider 上依內建規則亂挑
-  "small_model": "kg-gateway/<模型名稱>",
 
   // share 功能 upstream v1.19.x 已下架；仍明確設 disabled，防止日後 upstream 恢復
   "share": "disabled",
