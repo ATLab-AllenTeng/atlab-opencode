@@ -24,6 +24,8 @@ export const Flag = {
   OPENCODE_DISABLE_AUTOUPDATE: true,
   // [atlab] Company build: no downloads from the npm registry, whatever the environment says.
   OPENCODE_DISABLE_NPM_INSTALL: true,
+  // [atlab] Company build: ripgrep ships in the packages and is never downloaded from GitHub.
+  OPENCODE_DISABLE_RIPGREP_DOWNLOAD: true,
   OPENCODE_ALWAYS_NOTIFY_UPDATE: truthy("OPENCODE_ALWAYS_NOTIFY_UPDATE"),
   OPENCODE_DISABLE_PRUNE: truthy("OPENCODE_DISABLE_PRUNE"),
   OPENCODE_DISABLE_TERMINAL_TITLE: truthy("OPENCODE_DISABLE_TERMINAL_TITLE"),

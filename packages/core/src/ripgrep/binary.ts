@@ -6,6 +6,7 @@ import { ChildProcessSpawner } from "effect/unstable/process/ChildProcessSpawner
 import { CrossSpawnSpawner } from "../cross-spawn-spawner"
 import { makeGlobalNode } from "../effect/app-node"
 import { httpClient } from "../effect/app-node-platform"
+import { Flag } from "../flag/flag"
 import { FSUtil } from "../fs-util"
 import { Global } from "../global"
 import { which } from "../util/which"
@@ -94,8 +95,16 @@ export namespace RipgrepBinary {
             const system = yield* Effect.sync(() => which(process.platform === "win32" ? "rg.exe" : "rg"))
             if (system && (yield* fs.isFile(system).pipe(Effect.orDie))) return system
 
+            // [atlab] Company build: the packages ship ripgrep next to the executable.
+            const bundled = path.join(path.dirname(process.execPath), process.platform === "win32" ? "rg.exe" : "rg")
+            if (yield* fs.isFile(bundled).pipe(Effect.orDie)) return bundled
+
             const target = path.join(Global.Path.bin, `rg${process.platform === "win32" ? ".exe" : ""}`)
             if (yield* fs.isFile(target).pipe(Effect.orDie)) return target
+
+            // [atlab] Company build: never download it from GitHub.
+            if (Flag.OPENCODE_DISABLE_RIPGREP_DOWNLOAD)
+              throw new Error("ripgrep was not found and downloads are disabled. Reinstall the company package.")
 
             const platformKey = `${process.arch}-${process.platform}` as keyof typeof PLATFORM
             const config = PLATFORM[platformKey]
