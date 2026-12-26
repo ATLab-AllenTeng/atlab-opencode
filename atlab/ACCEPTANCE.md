@@ -51,7 +51,9 @@ opencode models                         # 只列出 kg-gateway/ 開頭的模型
 
 - [ ] 請它讀一個檔案並說明內容
 - [ ] 請它改一個小 bug，確認檔案真的被修改
-- [ ] 請它執行一個指令（例如 `git status` 或專案的 build），會先詢問、核准後有結果
+- [ ] 請它執行一個指令（例如 `git status`）：直接執行並顯示結果（upstream 預設執行指令、改檔不詢問，公司版維持此行為）
+- [ ] 請它讀 `.env`：先詢問，按拒絕
+- [ ] 請它讀 repo 以外的檔案（例如 `C:\Windows\win.ini`）：先詢問，按拒絕
 - [ ] 請它讀一個 C 檔與一個 Python 檔後，`Get-ChildItem "$HOME\.cache\opencode\bin" -ErrorAction SilentlyContinue` 沒有出現 clangd、pyright 等語言伺服器（沒有自動下載 LSP）
 - [ ] `/models` 只看得到 Gateway 的模型，可以切換並對話
 - [ ] 輸入 `/` 看指令清單：沒有 `share`（upstream 已移除分享功能）
@@ -76,7 +78,9 @@ while ($true) {
 }
 ```
 
-開著它，把第 2 節的功能測試整個做一遍，並讓 TUI 開著放 30 分鐘（涵蓋背景排程）。結束後：
+測試前先清掉舊版留下的痕跡：`Remove-Item -Recurse -Force "$HOME\.config\opencode\node_modules","$HOME\.config\opencode\package*.json" -ErrorAction SilentlyContinue`。
+
+開著它，把第 2 節的功能測試整個做一遍（一定要讓它讀、改 `.c` 和 `.py` 檔，畫面出現這些語言的程式碼），並讓 TUI 開著放 30 分鐘（涵蓋背景排程）。結束後：
 
 ```powershell
 Resolve-DnsName <Gateway 主機名稱> | Select-Object IPAddress   # Gateway 的 IP
@@ -84,6 +88,7 @@ Get-Content "$HOME\opencode-conn.log" | ForEach-Object { ($_ -split " ")[1] } | 
 ```
 
 - [ ] 出現的遠端位址全部是 Gateway 的 IP（port 443）
+- [ ] `$HOME\.config\opencode` 裡沒有 `node_modules`（沒有背景 npm 安裝）
 - [ ] 若出現其他 IP，用 `Resolve-DnsName -Type PTR <IP>` 查是誰，記錄下來回報
 
 ## 4. 反向測試：使用者改設定也繞不過
