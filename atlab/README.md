@@ -1,6 +1,6 @@
 # ATLab 公司版 OpenCode
 
-KG FW/SW 團隊使用的 OpenCode 公司版（只做終端機版）。目標是對話與程式碼只送到 KG LLM Gateway，不送到 opencode.ai、GitHub 或其他第三方。所有修改列在根目錄的 [`ATLAB_CHANGES.md`](../ATLAB_CHANGES.md)。
+KG FW/SW 團隊使用的 OpenCode 公司版（終端機版與 Windows 桌面版）。目標是對話與程式碼只送到 KG LLM Gateway，不送到 opencode.ai、GitHub 或其他第三方。所有修改列在根目錄的 [`ATLAB_CHANGES.md`](../ATLAB_CHANGES.md)。
 
 > 本 repo 是 **public**：不放任何公司 endpoint、IP、API key。範本一律用 `{env:...}` 或 `<...>` 佔位。
 
@@ -57,9 +57,21 @@ ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次
 產出 `packages/opencode/dist/atlab-opencode-<upstream版號>-atlab.<N>-windows-x64.zip`，最後一行印出 SHA256。內容：`opencode.exe`、`rg.exe`、`parsers\`（程式碼上色用的 tree-sitter parser，建置時從 GitHub 下載、執行時只讀本機）、`install-env.ps1`、`opencode.managed.example.jsonc`、`opencode.user.json`、本說明與 LICENSE 檔。
 
 - 版號例：`1.19.6-atlab.1`；channel 設 `latest`，資料庫檔名與官方版相同（`opencode.db`）
-- 不內嵌 models.dev 模型目錄（公司版只用 Gateway）、不內嵌網頁 UI（只做終端機版）、不設 Sentry
+- 不內嵌 models.dev 模型目錄（公司版只用 Gateway）、不內嵌網頁 UI（`opencode web` 會顯示不提供，請用桌面版）、不設 Sentry
 - 安裝包放公司內部檔案伺服器並公告 SHA256，**不要上傳到 GitHub Releases**（repo 是 public）
 - 若 `bun install` 因 Web/Desktop 套件的依賴下載失敗，可在原生模組已安裝時加 `--skip-install`
+
+## 建置 Windows 桌面版（GUI）
+
+```sh
+ATLAB_BUILD=6 atlab/package-desktop-windows.sh   # 與 CLI 安裝包用同一個 N
+```
+
+產出 `packages/desktop/dist/atlab-opencode-desktop-<版號>-windows-x64.exe`，最後一行印出 SHA256。可在 Linux 上執行，另外需要 wine（含 32-bit；NSIS 產生移除程式時要用；若 wine 當掉，用 `env -i HOME="$HOME" PATH="$PATH" ATLAB_BUILD=N ...` 以乾淨的環境變數執行）：Ubuntu 執行 `sudo dpkg --add-architecture i386 && sudo apt-get update && sudo apt-get install wine wine32:i386`。安裝檔同樣只放公司內部檔案伺服器。
+
+若 `bun install` 沒裝到 `ghostty-web`（來自 GitHub，不在 npm），建置會停在 `failed to resolve import "ghostty-web"`，重新執行 `bun install` 即可。
+
+桌面版讀的是 CLI 安裝包部署的同一份 managed 設定、使用者設定與環境變數，也共用同一個對話資料庫。所以每台電腦**先裝 CLI 安裝包，再裝桌面版**。
 
 ## 部署與安裝（Windows）
 
@@ -106,6 +118,12 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 **不要用 `opencode auth login` 存 key**：它會把 key 以明文存在使用者資料夾的 `auth.json`。
 
 設定後重開終端機。VS Code 使用者在 VS Code 內建終端機直接執行 `opencode` 即可（不提供擴充）。
+
+### 使用者：安裝桌面版
+
+CLI 安裝包裝好、環境變數設定完成後，執行 `atlab-opencode-desktop-<版號>-windows-x64.exe`。不需要系統管理員權限，裝在使用者自己的資料夾。更新時關閉程式，執行新版安裝檔即可。
+
+更換 key 或 Gateway 網址後，要完全關閉再重開桌面版；若仍讀到舊值，登出 Windows 再登入。
 
 ### 選擇模型
 

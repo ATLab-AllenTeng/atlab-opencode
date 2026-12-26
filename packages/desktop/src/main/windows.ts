@@ -15,6 +15,7 @@ import { createUnresponsiveSampler } from "./unresponsive"
 import { nativeT } from "./native-translations"
 import { createWindowRegistry } from "./window-registry"
 import { safeWindowURL } from "./window-state"
+import { isLocalRequest } from "./atlab-network"
 import { resolveExternalURL, resolveLocalFilePath } from "./external-url"
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -180,7 +181,7 @@ export function createMainWindow(id: string = randomUUID()) {
     height: state.height,
     show: false,
     autoHideMenuBar: true,
-    title: "OpenCode",
+    title: "ATLab OpenCode",
     icon: iconPath(),
     backgroundColor: backgroundColor ?? defaultBackgroundColor(),
     ...(process.platform === "darwin"
@@ -201,12 +202,21 @@ export function createMainWindow(id: string = randomUUID()) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // [atlab] The spell checker downloads its dictionaries from Google.
+      spellcheck: false,
     },
   })
 
   allowRendererPermissions(win)
   wireWindowRecovery(win, id)
   wireNavigationPolicy(win)
+
+  // [atlab] Company build: whatever the page or model output tries to load, nothing but local addresses is reachable.
+  win.webContents.session.webRequest.onBeforeRequest((details, callback) => {
+    if (isLocalRequest(details.url)) return callback({})
+    writeLog("network", "blocked external request", { origin: new URL(details.url).origin }, "warn")
+    callback({ cancel: true })
+  })
 
   win.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
     const { requestHeaders } = details

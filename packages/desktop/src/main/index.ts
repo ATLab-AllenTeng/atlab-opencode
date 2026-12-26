@@ -6,7 +6,7 @@ import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { getCACertificates, setDefaultCACertificates } from "node:tls"
 import type { Event } from "electron"
-import { app, BrowserWindow } from "electron"
+import { app, BrowserWindow, session } from "electron"
 
 import { Deferred, Effect, Fiber } from "effect"
 import contextMenu from "electron-context-menu"
@@ -43,7 +43,6 @@ import {
   restoreMainWindows,
 } from "./windows"
 import { createWslServersController } from "./wsl/servers"
-import { registerWslIpcHandlers } from "./wsl/ipc"
 import { spawnWslSidecar } from "./wsl/sidecar"
 import { migrate } from "./migrate"
 import { cleanupStoreFiles } from "./store-cleanup"
@@ -53,12 +52,13 @@ import { setNativeTranslations } from "./native-translations"
 const APP_NAMES: Record<string, string> = {
   dev: "OpenCode Dev",
   beta: "OpenCode Beta",
-  prod: "OpenCode",
+  // [atlab] Own name and data folder, so it never mixes with an official installation.
+  prod: "ATLab OpenCode",
 }
 const APP_IDS: Record<string, string> = {
   dev: "ai.opencode.desktop.dev",
   beta: "ai.opencode.desktop.beta",
-  prod: "ai.opencode.desktop",
+  prod: "com.atlab.opencode.desktop",
 }
 const TEST_ONBOARDING = process.env.OPENCODE_TEST_ONBOARDING === "1"
 const SIDECAR_VERSION = process.env.OPENCODE_SIDECAR_V2 === "1" ? "v2" : "v1"
@@ -193,6 +193,11 @@ const main = Effect.gen(function* () {
   ensureLoopbackNoProxy()
   useEnvProxy()
   app.commandLine.appendSwitch("proxy-bypass-list", "<-loopback>")
+  // [atlab] Company build: Chromium itself (spell checker dictionaries, component updates) must not leave the machine
+  // either. The window only needs the local server; model traffic comes from the server process, which this does not touch.
+  app.commandLine.appendSwitch("no-proxy-server")
+  app.commandLine.appendSwitch("host-resolver-rules", "MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost")
+  app.commandLine.appendSwitch("disable-component-update")
   const features = app.commandLine.getSwitchValue("enable-features")
   app.commandLine.appendSwitch("enable-features", features ? `${jsCallStackFeature},${features}` : jsCallStackFeature)
   if (!app.isPackaged) app.commandLine.appendSwitch("remote-debugging-port", "9222")
@@ -280,8 +285,9 @@ const main = Effect.gen(function* () {
       }),
     ),
   )
-  app.setAsDefaultProtocolClient("opencode")
+  // [atlab] Company build: no opencode:// handler, so web pages cannot open the app with a prepared prompt.
   registerRendererProtocol()
+  session.defaultSession.setSpellCheckerEnabled(false)
   setDockIcon()
   const updater = setupAutoUpdater(stopSidecars)
   // macOS is left out: its installer waits for the app to exit by itself, and holding a quit there can cancel a logout.
@@ -337,7 +343,7 @@ const main = Effect.gen(function* () {
       if (setNativeTranslations(bundle)) createMenu(menuDeps)
     },
   })
-  registerWslIpcHandlers(wslServers)
+  // [atlab] Company build: no WSL servers. Setting one up installs the official build from opencode.ai.
   void updater.start()
   const updateTimer = setInterval(() => void updater.check(), 10 * 60 * 1000)
   updateTimer.unref()
@@ -364,10 +370,6 @@ const main = Effect.gen(function* () {
         username: sidecar.username,
         password: sidecar.password,
       })
-
-      if (process.platform === "win32") {
-        void wslServers.initialize().catch((error) => logger.error("wsl server initialization failed", error))
-      }
 
       logger.log("loading task finished")
       return
@@ -415,10 +417,6 @@ const main = Effect.gen(function* () {
       username: "opencode",
       password,
     })
-
-    if (process.platform === "win32") {
-      void wslServers.initialize().catch((error) => logger.error("wsl server initialization failed", error))
-    }
 
     yield* Effect.promise(() => health.wait).pipe(
       Effect.timeout("30 seconds"),

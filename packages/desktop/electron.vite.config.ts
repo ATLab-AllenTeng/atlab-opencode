@@ -11,7 +11,8 @@ const channel = (() => {
   return "dev"
 })()
 
-const nodePtyPkg = `@lydell/node-pty-${process.platform}-${process.arch}`
+// [atlab] ATLAB_DESKTOP_TARGET=win32-x64 builds the Windows app on Linux.
+const nodePtyPkg = `@lydell/node-pty-${process.env.ATLAB_DESKTOP_TARGET ?? `${process.platform}-${process.arch}`}`
 
 export default defineConfig({
   main: {

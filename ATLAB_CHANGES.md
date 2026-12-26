@@ -8,7 +8,7 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 ```
 
 - **目前基準**：upstream `v1.19.6`（2026-12 同步）
-- **範圍**：只做終端機版（CLI/TUI）；不做 VS Code 擴充、Desktop、Web
+- **範圍**：終端機版（CLI/TUI）與 Windows 桌面版（GUI）；不做 VS Code 擴充、Web
 - **Gateway**：OpenAI 相容格式；認證採每位使用者一把 key
 
 ## 程式修改
@@ -23,6 +23,15 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 | 6 | `packages/core/src/npm.ts`（`reify`、`install`）＋ `flag.ts` 的 `OPENCODE_DISABLE_NPM_INSTALL: true` | 所有 npm 下載一律失敗、`install` 直接略過；已在快取裡的套件仍可使用 | Windows 驗收實測：每次啟動都在 `~/.config/opencode` 背景安裝 `@opencode-ai/plugin`，直連 registry.npmjs.org。同一個出口也涵蓋外掛、formatter（prettier 等）、LSP、動態 provider |
 | 7 | `packages/tui/src/routes/session/index.tsx`＋新增 `packages/tui/src/atlab-parsers.ts` | `parsers-config.ts` 的 34 種 tree-sitter parser 改從 `opencode.exe` 旁的 `parsers\` 資料夾載入（`parsers.json` 清單）；只接受該資料夾內的相對路徑，網址、絕對路徑、缺檔的項目一律丟棄。沒有該資料夾時只用 opentui 內建 parser | Windows 驗收實測：畫面出現 Python、C 等程式碼時，從 github.com、raw.githubusercontent.com 下載語法 parser |
 | 8 | `flag.ts` 的 `OPENCODE_DISABLE_MODELS_FETCH`、`runtime-flags.ts` 的 `disableLspDownload` | 固定為 `true`，不看環境變數 | 原本只靠安裝腳本設環境變數；漏設就會連 models.opencode.ai 或下載 LSP |
+| 9 | `packages/opencode/src/server/shared/ui.ts`、`server/routes/instance/httpapi/server.ts` | 沒有內嵌網頁 UI 時回 404，不再代理 `app.opencode.ai` | `.5` 以前執行 `opencode web`／`serve` 後用瀏覽器開頁面，會從外部網站載入網頁，並讓該網頁操作本機伺服器 |
+| 10 | `packages/core/src/ripgrep/binary.ts`＋`flag.ts` 的 `OPENCODE_DISABLE_RIPGREP_DOWNLOAD: true` | 先找執行檔旁的 `rg.exe`；找不到就報錯，不從 GitHub 下載 | 安裝包已附 ripgrep；桌面版不一定有 PATH |
+| 11 | `packages/desktop/src/main/constants.ts` | `UPDATER_ENABLED` 固定為 `false` | 桌面版會查 GitHub 與 opencode.ai 的更新，並可下載安裝官方版或 OpenCode 2 |
+| 12 | `packages/desktop/src/main/windows.ts`＋新增 `atlab-network.ts` | 視窗只能連本機位址，其他請求一律取消並寫入 log；關閉拼字檢查 | 模型輸出的圖片、連結預覽或日後 upstream 新增的外連都到不了外部 |
+| 13 | `packages/desktop/src/main/index.ts` | Chromium 層只解析本機位址、關閉元件更新；改用自己的名稱與資料夾（`com.atlab.opencode.desktop`）；不註冊 `opencode://`；不啟動 WSL 伺服器 | 實測 Chromium 會連 `redirector.gvt1.com`；避免與官方版混用；WSL 設定會從 opencode.ai 安裝官方版 |
+| 14 | `packages/desktop/src/renderer/index.tsx` | 通知圖示改用本機檔案、不提供 WSL、版號顯示公司版號 | 通知圖示原本從 opencode.ai 載入 |
+| 15 | `packages/app/src/atlab.ts`（新增 `COMPANY_BUILD`）＋`settings-v2/providers.tsx`、`settings-v2/general.tsx`、`home-projects-view.tsx`、`sidebar-shell.tsx`、`error.tsx`、`desktop-menu.ts`、`i18n/en.ts`、`i18n/zht.ts` | 隱藏連接其他供應商、中斷 Gateway 連線、更新設定、公開意見回饋與論壇連結；名稱改為 ATLab OpenCode | 公司版用不到，且會把使用者導向外部網站 |
+| 16 | `packages/app/src/context/highlights.tsx`、`pages/layout/helpers.ts` | 不抓 opencode.ai 的更新公告與專案圖示 | 外連 |
+| 17 | `packages/desktop/electron.vite.config.ts` | `ATLAB_DESKTOP_TARGET=win32-x64` 可在 Linux 建置 Windows 版 | 建置 |
 
 對應測試調整（反映新行為，非略過）：
 
@@ -31,6 +40,8 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 - `packages/opencode/test/installation/installation.test.ts`：upstream 的 `latest`／`upgrade`／`upgradeMajor` 測試換成「atlab lockdown」測試，斷言不發 HTTP、不起子程序、升級一律失敗
 - `packages/core/test/npm.test.ts`：upstream 的 `Npm.add`／`Npm.install` 安裝測試換成「atlab npm lockdown」測試，斷言 add 失敗、install 不建 `node_modules`、which 不下載，已快取的套件仍可解析
 - `packages/tui/test/atlab-parsers.test.ts`（新增）：本機 parser 清單的路徑解析，以及網址、跳出資料夾、缺檔的項目會被丟棄
+- `packages/opencode/test/server/httpapi-ui.test.ts`：upstream 的 3 個「代理 app.opencode.ai」測試換成「沒有內嵌 UI 時不發任何外部請求」；驗證測試在通過認證後改為預期 404
+- `packages/desktop/src/main/atlab-network.test.ts`（新增）：本機位址放行，外部與偽裝成本機的網址擋下
 - `packages/opencode/test/effect/runtime-flags.test.ts`：`disableLspDownload` 預期值改為一律 `true`
 
 ## Upstream 已處理、不需修改
@@ -52,6 +63,8 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 | `atlab/opencode.user.json` | 使用者預設模型（`model-router`），安裝腳本只在沒有個人設定檔時建立 |
 | `atlab/install-env.ps1` | Windows 安裝腳本：安裝執行檔並放到 PATH 最前面、設定環境變數、建立預設個人設定、（系統管理員）部署 managed 設定、偵測官方版 |
 | `atlab/package-windows.sh` | 建置 Windows x64 安裝包：版號 `<upstream>-atlab.<N>`、channel `latest`、不內嵌 models.dev 與網頁 UI、附 ripgrep（驗 SHA256）與 `parsers\` |
+| `atlab/package-desktop-windows.sh` | 在 Linux 建置 Windows x64 桌面版安裝檔（NSIS），附 ripgrep（驗 SHA256） |
+| `packages/desktop/electron-builder.atlab.config.ts` | 桌面版安裝檔設定：公司版名稱與 App ID、沒有更新來源、只含 Windows x64 模組、中英文語系 |
 | `atlab/fetch-parsers.ts` | 建置時下載 TUI 的 tree-sitter parser 到安裝包的 `parsers\`，寫出 `parsers.json`（相對路徑、來源網址、SHA256） |
 
 ## 已知限制與後續（第二階段）
@@ -62,4 +75,7 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 - **設定檔解析錯誤會印出 key**：upstream 把 `{env:...}` 原樣代入後再解析，managed 設定檔任何一處語法錯誤時，錯誤訊息會印出代入後的全文（含 Gateway 網址與 key）。安裝腳本已驗證 key 格式避免最常見的成因（Ctrl+V 控制字元）；managed 設定檔改動後先在測試機跑 `opencode models` 確認
 - **`opencode upgrade` 文字**：無參數執行時仍會印出 upstream 的「OpenCode 2 is available」提示（不連外、無法安裝），第二階段一併清理
 - **Console 帳號登入、GitHub agent 指令、網頁 UI 內嵌**：依計劃放第二階段
+- **桌面版未簽章**：安裝時 Windows SmartScreen 可能警告，且公司若有應用程式控管可能擋下；正式發放前需要程式碼簽章憑證
+- **桌面版舊版面**：upstream 舊版設定頁（`settings-providers.tsx`、`settings-general.tsx`）沒有套用第 15 項；全新安裝一律使用新版面，不會看到
+- **桌面版「伺服器」設定**：可以輸入遠端伺服器，但第 12、13 項會擋掉連線
 - **Repo 內禁止放**：公司 endpoint、IP、API key。範本與腳本只能用佔位符

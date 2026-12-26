@@ -165,12 +165,14 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     }
   })()
 
-  const wslServersApi = os === "windows" ? window.api.wslServers : undefined
+  // [atlab] Company build: no WSL servers. Setting one up installs the official build from opencode.ai.
+  const wslServersApi = undefined
 
   return {
     platform: "desktop",
     os,
-    version: pkg.version,
+    // [atlab] Company version (1.19.6-atlab.6), set by atlab/package-desktop-windows.sh.
+    version: import.meta.env.VITE_ATLAB_VERSION ?? pkg.version,
     windowID: windowState.id,
 
     async openDirectoryPickerDialog(opts) {
@@ -265,7 +267,8 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
 
       const notification = new Notification(title, {
         body: description ?? "",
-        icon: "https://opencode.ai/favicon-96x96-v3.png",
+        // [atlab] Local file instead of opencode.ai.
+        icon: new URL("/favicon-96x96-v3.png", window.location.href).href,
       })
       notification.onclick = () => {
         void window.api.showWindow()

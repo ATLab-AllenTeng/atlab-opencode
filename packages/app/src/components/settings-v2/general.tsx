@@ -1,3 +1,4 @@
+import { COMPANY_BUILD } from "@/atlab"
 import { Component, Show, createMemo, createResource } from "solid-js"
 import { createMediaQuery } from "@solid-primitives/media"
 import { ButtonV2 } from "@opencode-ai/ui/v2/button-v2"
@@ -559,7 +560,9 @@ export const SettingsGeneralV2: Component<{
         <SoundsSection controller={sounds} />
 
         <Show when={desktop()}>
-          <UpdatesSection />
+          <Show when={!COMPANY_BUILD}>
+            <UpdatesSection />
+          </Show>
         </Show>
 
         <DisplaySection />
