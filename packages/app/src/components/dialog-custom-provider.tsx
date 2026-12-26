@@ -1,3 +1,4 @@
+import { COMPANY_BUILD } from "@/atlab"
 import { Button } from "@opencode-ai/ui/button"
 import { useDialog } from "@opencode-ai/ui/context/dialog"
 import { Dialog } from "@opencode-ai/ui/dialog"
@@ -13,12 +14,15 @@ import { useServerSDK } from "@/context/server-sdk"
 import { useServerSync } from "@/context/server-sync"
 import { useLanguage } from "@/context/language"
 import { type FormState, headerRow, modelRow, validateCustomProvider } from "./dialog-custom-provider-form"
+import { DialogCompanyProvider } from "./dialog-company-provider"
 
 type Props = {
   onBack: () => void
 }
 
 export function DialogCustomProvider(props: Props) {
+  // [atlab] No other provider can be connected in the company build.
+  if (COMPANY_BUILD) return <DialogCompanyProvider />
   const language = useLanguage()
 
   return (

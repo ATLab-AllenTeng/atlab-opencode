@@ -32,6 +32,7 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 | 15 | `packages/app/src/atlab.ts`（新增 `COMPANY_BUILD`）＋`settings-v2/providers.tsx`、`settings-v2/general.tsx`、`home-projects-view.tsx`、`sidebar-shell.tsx`、`error.tsx`、`desktop-menu.ts`、`i18n/en.ts`、`i18n/zht.ts` | 隱藏連接其他供應商、中斷 Gateway 連線、更新設定、公開意見回饋與論壇連結；名稱改為 ATLab OpenCode | 公司版用不到，且會把使用者導向外部網站 |
 | 16 | `packages/app/src/context/highlights.tsx`、`pages/layout/helpers.ts` | 不抓 opencode.ai 的更新公告與專案圖示 | 外連 |
 | 17 | `packages/desktop/electron.vite.config.ts` | `ATLAB_DESKTOP_TARGET=win32-x64` 可在 Linux 建置 Windows 版 | 建置 |
+| 18 | 新增 `packages/app/src/components/dialog-company-provider.tsx`；`dialog-connect-provider.tsx`、`dialog-custom-provider.tsx`、`dialog-select-model-unpaid.tsx`、`dialog-select-model-unpaid-v2.tsx`、`dialog-manage-models.tsx`、`pages/layout.tsx`、`pages/new-session/new-session-view.tsx` | 所有連接供應商的視窗改為顯示「模型由公司統一設定」；隱藏指令面板、管理模型、新對話頁的連接入口 | Windows 驗收發現：拿掉 managed 設定時，「選擇模型」可以開啟自訂提供者表單。第 15 項只藏了設定頁的按鈕 |
 
 對應測試調整（反映新行為，非略過）：
 
