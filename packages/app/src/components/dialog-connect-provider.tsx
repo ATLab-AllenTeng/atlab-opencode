@@ -1,3 +1,4 @@
+import { COMPANY_BUILD } from "@/atlab"
 import type { IntegrationMethod, IntegrationOauthConnectOutput } from "@opencode-ai/client/promise"
 import { Button } from "@opencode-ai/ui/button"
 import { useDialog } from "@opencode-ai/ui/context/dialog"
@@ -38,6 +39,7 @@ import { useSettings } from "@/context/settings"
 import { popularProviders, useProviders } from "@/hooks/use-providers"
 import { CustomProviderForm } from "./dialog-custom-provider"
 import { decode64 } from "@/utils/base64"
+import { DialogCompanyProvider } from "./dialog-company-provider"
 
 const CUSTOM_ID = "_custom"
 type ConnectMethod = Extract<IntegrationMethod, { type: "key" | "oauth" }>
@@ -57,6 +59,8 @@ export const DialogConnectProvider: Component<{
   directory?: Accessor<string | undefined>
   controller?: ReturnType<typeof useProviderConnectController>
 }> = (props) => {
+  // [atlab] No other provider can be connected in the company build.
+  if (COMPANY_BUILD) return <DialogCompanyProvider />
   const fallback = useProviderConnectController()
   const controller = props.controller ?? fallback
   const language = useLanguage()

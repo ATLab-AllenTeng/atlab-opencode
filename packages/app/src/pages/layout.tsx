@@ -1,3 +1,4 @@
+import { COMPANY_BUILD } from "@/atlab"
 import {
   createEffect,
   createMemo,
@@ -931,6 +932,7 @@ export default function LegacyLayout(props: ParentProps) {
         id: "provider.connect",
         title: language.t("command.provider.connect"),
         category: language.t("command.category.provider"),
+        hidden: COMPANY_BUILD, // [atlab]
         onSelect: () => connectProvider(),
       },
       {

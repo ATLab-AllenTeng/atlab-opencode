@@ -1,3 +1,4 @@
+import { COMPANY_BUILD } from "@/atlab"
 import { Button } from "@opencode-ai/ui/button"
 import { useDialog } from "@opencode-ai/ui/context/dialog"
 import { Dialog } from "@opencode-ai/ui/dialog"
@@ -11,10 +12,13 @@ import { popularProviders, useProviders } from "@/hooks/use-providers"
 import { ModelTooltip } from "./model-tooltip"
 import { useLanguage } from "@/context/language"
 import { decode64 } from "@/utils/base64"
+import { DialogCompanyProvider } from "./dialog-company-provider"
 
 type ModelState = ReturnType<typeof useLocal>["model"]
 
 export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props) => {
+  // [atlab] No other provider can be connected in the company build.
+  if (COMPANY_BUILD) return <DialogCompanyProvider />
   const local = useLocal()
   const model = props.model ?? local.model
   const dialog = useDialog()
