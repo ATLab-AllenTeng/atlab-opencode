@@ -63,6 +63,8 @@ ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次
 
 ## 部署與安裝（Windows）
 
+發佈前先照 [`ACCEPTANCE.md`](ACCEPTANCE.md) 在測試機驗收。
+
 設定分三層：
 
 | 層 | 內容 | 誰負責 |
@@ -98,6 +100,8 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 | `OPENCODE_DISABLE_LSP_DOWNLOAD` | `1` | 不自動下載 LSP，需要的由 IT 預裝 |
 | `KG_GATEWAY_URL` | 向 IT 取得 | Gateway 網址（OpenAI 相容端點，以 `/v1` 結尾） |
 | `KG_GATEWAY_KEY` | 個人 key | 每人一把，Gateway 端可追到人、可個別停用 |
+
+輸入 key 的方式：先把 key 複製到剪貼簿，提示出現時直接按 Enter。不要在隱藏輸入欄按 Ctrl+V（Windows PowerShell 會輸入看不見的控制字元，導致 managed 設定檔解析失敗）；腳本會驗證格式，不合格不寫入。
 
 **不要用 `opencode auth login` 存 key**：它會把 key 以明文存在使用者資料夾的 `auth.json`。
 
