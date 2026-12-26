@@ -14,6 +14,7 @@ import { filesystem } from "./effect/app-node-platform"
 import { LayerNode } from "./effect/layer-node"
 import { makeRuntime } from "./effect/runtime"
 import { NpmConfig } from "./npm-config"
+import { Flag } from "./flag/flag"
 
 export class InstallFailedError extends Schema.TaggedErrorClass<InstallFailedError>()("NpmInstallFailedError", {
   add: Schema.Array(Schema.String).pipe(Schema.optional),
@@ -87,6 +88,14 @@ const layer = Layer.effect(
     const directory = (pkg: string) => path.join(global.cache, "packages", sanitize(pkg))
     const reify = (input: { dir: string; add?: string[] }) =>
       Effect.gen(function* () {
+        // [atlab] Company build: never reach the npm registry (plugin SDK auto-install, plugins,
+        // formatters, LSP servers, providers). Every npm download goes through here.
+        if (Flag.OPENCODE_DISABLE_NPM_INSTALL)
+          return yield* new InstallFailedError({
+            add: input.add ?? [],
+            dir: input.dir,
+            cause: new Error("npm downloads are disabled in the ATLab company build"),
+          })
         yield* flock.acquire(`npm-install:${input.dir}`)
         const { Arborist } = yield* Effect.promise(() => import("@npmcli/arborist"))
         const add = input.add ?? []
@@ -150,6 +159,8 @@ const layer = Layer.effect(
         Effect.orElseSucceed(() => false),
       )
       if (!canWrite) return
+      // [atlab] Company build: skip silently instead of logging a failed background install.
+      if (Flag.OPENCODE_DISABLE_NPM_INSTALL) return
 
       const add = input?.add.map((pkg) => [pkg.name, pkg.version].filter(Boolean).join("@")) ?? []
       if (
