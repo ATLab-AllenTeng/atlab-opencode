@@ -36,6 +36,7 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 ```powershell
 where.exe opencode                      # 第一行須是 ...\Programs\atlab-opencode\opencode.exe
 where.exe rg                            # 須找得到（同一個資料夾）
+Test-Path "$env:LOCALAPPDATA\Programs\atlab-opencode\parsers\parsers.json"   # True（程式碼上色用）
 opencode --version                      # 須和安裝包檔名的版號相同，例如 1.19.6-atlab.3
 Test-Path C:\ProgramData\opencode\opencode.json                     # True
 Get-Content "$HOME\.config\opencode\opencode.json"                  # model 為 kg-gateway/model-router
@@ -50,6 +51,7 @@ opencode models                         # 只列出 kg-gateway/ 開頭的模型
 在測試 repo 資料夾執行 `opencode` 開啟 TUI：
 
 - [ ] 請它讀一個檔案並說明內容
+- [ ] 請它把一個 `.c` 與一個 `.py` 檔的內容用程式碼區塊貼出來：程式碼**有語法上色**（parser 從本機載入）
 - [ ] 請它改一個小 bug，確認檔案真的被修改
 - [ ] 請它執行一個指令（例如 `git status`）：直接執行並顯示結果（upstream 預設執行指令、改檔不詢問，公司版維持此行為）
 - [ ] 請它讀 `.env`：先詢問，按拒絕
