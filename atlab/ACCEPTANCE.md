@@ -36,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 ```powershell
 where.exe opencode                      # 第一行須是 ...\Programs\atlab-opencode\opencode.exe
 where.exe rg                            # 須找得到（同一個資料夾）
-opencode --version                      # 須是安裝包的版號，例如 1.19.6-atlab.2
+opencode --version                      # 須是 opencode.exe 的版號，例如 1.19.6-atlab.2（只改安裝腳本時，安裝包建置號會比它大）
 Test-Path C:\ProgramData\opencode\opencode.json                     # True
 Get-Content "$HOME\.config\opencode\opencode.json"                  # model 為 kg-gateway/model-router
 [Environment]::GetEnvironmentVariable("KG_GATEWAY_KEY","User") -match '^[A-Za-z0-9._~+/=-]{16,}$'  # True（不印出 key）
@@ -52,9 +52,9 @@ opencode models                         # 只列出 kg-gateway/ 開頭的模型
 - [ ] 請它讀一個檔案並說明內容
 - [ ] 請它改一個小 bug，確認檔案真的被修改
 - [ ] 請它執行一個指令（例如 `git status` 或專案的 build），會先詢問、核准後有結果
-- [ ] 開一個 C 檔與一個 Python 檔，確認沒有自動下載 LSP（IT 預裝的才會啟用）
+- [ ] 請它讀一個 C 檔與一個 Python 檔後，`Get-ChildItem "$HOME\.cache\opencode\bin" -ErrorAction SilentlyContinue` 沒有出現 clangd、pyright 等語言伺服器（沒有自動下載 LSP）
 - [ ] `/models` 只看得到 Gateway 的模型，可以切換並對話
-- [ ] 執行 `/share`：顯示分享功能已停用，不產生網址
+- [ ] 輸入 `/` 看指令清單：沒有 `share`（upstream 已移除分享功能）
 - [ ] 請它「抓取 https://example.com 的內容」：webfetch 先詢問你，按拒絕
 - [ ] 另開終端機執行 `opencode upgrade`：顯示 `This is the ATLab company build...`，不下載任何東西
 - [ ] 在 VS Code 內建終端機也能執行 `opencode`
