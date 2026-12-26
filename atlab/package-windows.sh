@@ -5,7 +5,7 @@
 #   ATLAB_BUILD=1 atlab/package-windows.sh
 #
 # 產出 packages/opencode/dist/atlab-opencode-<版本>-windows-x64.zip，內含：
-#   opencode.exe、rg.exe、install-env.ps1、opencode.managed.example.jsonc、opencode.user.json、README.md、LICENSE 檔
+#   opencode.exe、rg.exe、parsers\（程式碼上色用的 tree-sitter parser）、install-env.ps1、opencode.managed.example.jsonc、opencode.user.json、README.md、LICENSE 檔
 #
 # 版本 = upstream 版號 + -atlab.<ATLAB_BUILD>，例如 1.19.6-atlab.1。
 # 產出的 zip 放公司內部檔案伺服器，不要上傳到 GitHub（repo 是 public）。
@@ -46,6 +46,8 @@ cp "$work/$rg_name/rg.exe" "$pkg/"
 cp "$work/$rg_name/LICENSE-MIT" "$pkg/LICENSE-ripgrep.txt"
 cp "$root/LICENSE" "$pkg/LICENSE-opencode.txt"
 cp "$root/atlab/install-env.ps1" "$root/atlab/opencode.managed.example.jsonc" "$root/atlab/opencode.user.json" "$root/atlab/README.md" "$pkg/"
+# 程式碼上色用的 parser：建置時下載，執行時從 opencode.exe 旁的 parsers\ 讀取，不再連 GitHub
+bun "$root/atlab/fetch-parsers.ts" "$pkg/parsers"
 
 out="$root/packages/opencode/dist/atlab-opencode-${version}-windows-x64.zip"
 rm -f "$out"

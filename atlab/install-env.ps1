@@ -3,7 +3,7 @@
   ATLab 公司版 OpenCode：設定安裝所需的使用者環境變數（Windows）。
 
 .DESCRIPTION
-  - 與 opencode.exe 放在同一資料夾執行時，安裝 opencode.exe、rg.exe 到 %LOCALAPPDATA%\Programs\atlab-opencode 並放到使用者 PATH 最前面
+  - 與 opencode.exe 放在同一資料夾執行時，安裝 opencode.exe、rg.exe、parsers 到 %LOCALAPPDATA%\Programs\atlab-opencode 並放到使用者 PATH 最前面
   - 設定關閉對外連線的 OPENCODE_* 開關
   - 使用者還沒有個人設定檔時，建立 ~/.config/opencode/opencode.json，預設模型為 model-router
   - 設定每位使用者自己的 Gateway 網址與 key（key 從剪貼簿讀取或不回顯輸入，驗證格式後才寫入，不寫進任何檔案）
@@ -28,7 +28,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# 0. 安裝執行檔（安裝包內的 opencode.exe 與 rg.exe），並放到使用者 PATH 最前面
+# 0. 安裝執行檔（安裝包內的 opencode.exe、rg.exe 與 parsers），並放到使用者 PATH 最前面
 $installDir = Join-Path $env:LOCALAPPDATA "Programs\atlab-opencode"
 if (Test-Path (Join-Path $PSScriptRoot "opencode.exe")) {
   New-Item -ItemType Directory -Force -Path $installDir | Out-Null
@@ -38,6 +38,13 @@ if (Test-Path (Join-Path $PSScriptRoot "opencode.exe")) {
       Copy-Item -Force -Path $source -Destination $installDir
       Write-Host "已安裝 $file 到 $installDir"
     }
+  }
+  # 程式碼上色用的 parser（opencode.exe 從同一資料夾的 parsers\ 讀取，不連 GitHub）
+  $parsers = Join-Path $PSScriptRoot "parsers"
+  if (Test-Path $parsers) {
+    Remove-Item -Recurse -Force -Path (Join-Path $installDir "parsers") -ErrorAction SilentlyContinue
+    Copy-Item -Recurse -Force -Path $parsers -Destination $installDir
+    Write-Host "已安裝 parsers 到 $installDir"
   }
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
   $entries = @($userPath -split ";" | Where-Object { $_ -and ($_.TrimEnd("\") -ne $installDir.TrimEnd("\")) })

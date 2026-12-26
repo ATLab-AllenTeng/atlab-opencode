@@ -54,7 +54,7 @@ bun install
 ATLAB_BUILD=1 atlab/package-windows.sh      # 同一個 upstream 版本第 N 次公司修改就用 N
 ```
 
-產出 `packages/opencode/dist/atlab-opencode-<upstream版號>-atlab.<N>-windows-x64.zip`，最後一行印出 SHA256。內容：`opencode.exe`、`rg.exe`、`install-env.ps1`、`opencode.managed.example.jsonc`、`opencode.user.json`、本說明與 LICENSE 檔。
+產出 `packages/opencode/dist/atlab-opencode-<upstream版號>-atlab.<N>-windows-x64.zip`，最後一行印出 SHA256。內容：`opencode.exe`、`rg.exe`、`parsers\`（程式碼上色用的 tree-sitter parser，建置時從 GitHub 下載、執行時只讀本機）、`install-env.ps1`、`opencode.managed.example.jsonc`、`opencode.user.json`、本說明與 LICENSE 檔。
 
 - 版號例：`1.19.6-atlab.1`；channel 設 `latest`，資料庫檔名與官方版相同（`opencode.db`）
 - 不內嵌 models.dev 模型目錄（公司版只用 Gateway）、不內嵌網頁 UI（只做終端機版）、不設 Sentry
@@ -89,7 +89,7 @@ managed 目錄最後載入、優先權最高，使用者在專案 `opencode.json
 powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 ```
 
-腳本會把 `opencode.exe`、`rg.exe` 安裝到 `%LOCALAPPDATA%\Programs\atlab-opencode` 並放到使用者 PATH 最前面。注意 Windows 會先找系統 PATH 再找使用者 PATH：若官方版是用 Chocolatey 等方式裝在系統 PATH，必須先移除，腳本最後會列出偵測到的 `opencode`。
+腳本會把 `opencode.exe`、`rg.exe`、`parsers\` 安裝到 `%LOCALAPPDATA%\Programs\atlab-opencode` 並放到使用者 PATH 最前面。注意 Windows 會先找系統 PATH 再找使用者 PATH：若官方版是用 Chocolatey 等方式裝在系統 PATH，必須先移除，腳本最後會列出偵測到的 `opencode`。
 
 接著設定以下使用者環境變數，並以不回顯方式詢問個人 key：
 
