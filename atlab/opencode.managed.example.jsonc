@@ -34,6 +34,14 @@
         "model-router": { "name": "Model Router（自動）", "tool_call": true },
         "gpt-5.1": { "name": "GPT-5.1", "tool_call": true },
         "gpt-5.6-terra": { "name": "GPT-5.6 Terra", "tool_call": true },
+        // Gateway 的 /v1/chat/completions 不支援這個模型（回 500），只有它改走 /v1/messages（Anthropic 格式）；網址與 key 相同
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "tool_call": true,
+          "provider": { "npm": "@ai-sdk/anthropic" },
+          // 輸入超過 272K token 後整筆請求加價；32768 是 Gateway 對推理模型的輸出上限
+          "limit": { "context": 272000, "output": 32768 }
+        },
         // Gateway 上實際對應 gpt-5-mini
         "gpt-4o-mini": { "name": "GPT-4o mini", "tool_call": true }
         // 不列入：*-pool-2/3（Gateway 負載分流用）、text-embedding-3-large（非對話模型）、o4-mini（Azure 已淘汰，回 410）

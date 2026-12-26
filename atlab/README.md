@@ -93,6 +93,8 @@ managed 目錄最後載入、優先權最高，使用者在專案 `opencode.json
 1. 複製 `atlab/opencode.managed.example.jsonc` 存成 `opencode.json`；模型清單須與 Gateway 的 `GET /v1/models` 一致，有增減時同步修改
 2. 以系統管理員執行：`powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -ManagedConfig .\opencode.json`
 
+Gateway 新增模型時只需更新這個檔案並重新部署，不必重發安裝檔；使用者重開 OpenCode 後生效。若某個模型在 Gateway 只能走 `/v1/messages`（Anthropic 格式），在該模型加上 `"provider": { "npm": "@ai-sdk/anthropic" }` 即可，仍屬於 `kg-gateway`，不必另開供應商或放寬 `enabled_providers`（範例見範本的 `gpt-6.1-terra`）。
+
 ### 使用者：設定個人環境變數
 
 解壓安裝包後，在該資料夾執行：
