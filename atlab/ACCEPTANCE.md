@@ -124,6 +124,35 @@ opencode run "hello"     # 應該失敗（目前顯示 Unexpected server error�
 
 測完把檔名改回來。
 
+## 6. 桌面版（GUI）
+
+先完成第 1 節（桌面版沿用 CLI 安裝包的設定與 key），再執行 `atlab-opencode-desktop-<版號>-windows-x64.exe`。
+
+- [ ] 安裝完成並開啟，不需要系統管理員權限（SmartScreen 警告屬預期，目前未簽章）
+- [ ] 首頁按「新增專案」，用 Windows 資料夾視窗選測試 repo（路徑含中文或空白的也試一個）
+- [ ] 開新對話，請它讀檔、改一個小 bug、執行 `git status`：都成功，檔案真的被修改
+- [ ] 模型選單只有 Gateway 的模型，預設是 Model Router
+- [ ] 設定 → 提供者：只有 KG Gateway，沒有連接其他供應商或中斷連線的按鈕
+- [ ] 設定頁沒有「更新」區塊，版號和安裝檔相同
+- [ ] 關掉再開：專案與對話都還在；`opencode` CLI 在同一個資料夾也看得到這些對話
+- [ ] 開終端機面板可以輸入指令
+
+網路檢查同第 3 節，但程序名稱改成 `ATLab OpenCode`，開著做完上面的測試並再放 30 分鐘：
+
+```powershell
+while ($true) {
+  Get-Process "ATLab OpenCode","opencode" -ErrorAction SilentlyContinue |
+    ForEach-Object { Get-NetTCPConnection -OwningProcess $_.Id -ErrorAction SilentlyContinue } |
+    Where-Object { $_.RemoteAddress -notin @("127.0.0.1", "::1", "0.0.0.0", "::") } |
+    ForEach-Object { "$(Get-Date -Format HH:mm:ss) $($_.RemoteAddress):$($_.RemotePort) $($_.State)" } |
+    Add-Content "$HOME\opencode-gui-conn.log"
+  Start-Sleep -Seconds 2
+}
+```
+
+- [ ] `opencode-gui-conn.log` 的遠端位址全部是 Gateway 的 IP（port 443）
+- [ ] 執行 `opencode web`，瀏覽器頁面顯示 `The web UI is not included in this build`，沒有載入任何網頁
+
 ## 結果紀錄
 
 | 項目 | 內容 |
@@ -131,7 +160,7 @@ opencode run "hello"     # 應該失敗（目前顯示 Unexpected server error�
 | 安裝包版號 / SHA256 | |
 | 測試機 Windows 版本 | |
 | 測試人 / 日期 | |
-| 第 1～5 節結果 | |
+| 第 1～6 節結果 | |
 | 連線記錄中出現的位址 | |
 | 問題與備註 | |
 
