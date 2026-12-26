@@ -36,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File .\install-env.ps1
 ```powershell
 where.exe opencode                      # 第一行須是 ...\Programs\atlab-opencode\opencode.exe
 where.exe rg                            # 須找得到（同一個資料夾）
-opencode --version                      # 須是 opencode.exe 的版號，例如 1.19.6-atlab.2（只改安裝腳本時，安裝包建置號會比它大）
+opencode --version                      # 須和安裝包檔名的版號相同，例如 1.19.6-atlab.3
 Test-Path C:\ProgramData\opencode\opencode.json                     # True
 Get-Content "$HOME\.config\opencode\opencode.json"                  # model 為 kg-gateway/model-router
 [Environment]::GetEnvironmentVariable("KG_GATEWAY_KEY","User") -match '^[A-Za-z0-9._~+/=-]{16,}$'  # True（不印出 key）
