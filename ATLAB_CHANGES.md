@@ -33,6 +33,7 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 | 16 | `packages/app/src/context/highlights.tsx`、`pages/layout/helpers.ts` | 不抓 opencode.ai 的更新公告與專案圖示 | 外連 |
 | 17 | `packages/desktop/electron.vite.config.ts` | `ATLAB_DESKTOP_TARGET=win32-x64` 可在 Linux 建置 Windows 版 | 建置 |
 | 18 | 新增 `packages/app/src/components/dialog-company-provider.tsx`；`dialog-connect-provider.tsx`、`dialog-custom-provider.tsx`、`dialog-select-model-unpaid.tsx`、`dialog-select-model-unpaid-v2.tsx`、`dialog-manage-models.tsx`、`pages/layout.tsx`、`pages/new-session/new-session-view.tsx` | 所有連接供應商的視窗改為顯示「模型由公司統一設定」；隱藏指令面板、管理模型、新對話頁的連接入口 | Windows 驗收發現：拿掉 managed 設定時，「選擇模型」可以開啟自訂提供者表單。第 15 項只藏了設定頁的按鈕 |
+| 19 | `packages/opencode/src/session/prompt.ts`（`isCutStream`、`runLoop`） | 串流連續 3 次在沒有 `finish_reason` 的情況下中斷，就顯示錯誤並停止；斷 1～2 次仍會自動接續，成功執行工具後重新計算 | upstream 會立刻重送且沒有上限，`steps` 也擋不住。模擬 Gateway 每次都斷線時，40 秒送出 446 次 |
 
 對應測試調整（反映新行為，非略過）：
 

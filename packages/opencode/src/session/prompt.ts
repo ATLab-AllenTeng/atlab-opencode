@@ -99,6 +99,20 @@ function isOrphanedInterruptedTool(part: SessionV1.ToolPart) {
   return part.state.status === "error" && part.state.metadata?.interrupted === true
 }
 
+// [atlab] A stream cut before its finish_reason ends with "unknown" (or no finish) and no usable tool result, and the
+// loop asks again at once. Without a limit a Gateway that always cuts the stream is called forever, and `steps` does
+// not stop it. One cut still continues on its own.
+const MAX_CUT_STREAMS = 3
+
+function isCutStream(message: SessionV1.WithParts) {
+  if (message.info.role !== "assistant" || message.info.error) return false
+  if (message.info.finish && message.info.finish !== "unknown") return false
+  // A cut inside a tool call leaves half-written arguments, which arrive as a completed "invalid" tool.
+  return !message.parts.some(
+    (part) => part.type === "tool" && part.tool !== "invalid" && !isOrphanedInterruptedTool(part),
+  )
+}
+
 export interface Interface {
   readonly cancel: (sessionID: SessionID) => Effect.Effect<void>
   readonly prompt: (input: PromptInput) => Effect.Effect<SessionV1.WithParts, Image.Error>
@@ -1083,6 +1097,7 @@ const layer = Layer.effect(
         const ctx = yield* InstanceState.context
         let structured: unknown
         let step = 0
+        let cutStreams = 0
         const session = yield* sessions.get(sessionID).pipe(Effect.orDie)
 
         while (true) {
@@ -1317,6 +1332,19 @@ const layer = Layer.effect(
             }
 
             if (result === "stop") return "break" as const
+            const parts = yield* MessageV2.parts(handle.message.id).pipe(
+              Effect.provideService(Database.Service, database),
+            )
+            cutStreams = result === "continue" && isCutStream({ info: handle.message, parts }) ? cutStreams + 1 : 0
+            if (cutStreams >= MAX_CUT_STREAMS) {
+              handle.message.error = new SessionV1.APIError({
+                message: `The model response was cut off ${MAX_CUT_STREAMS} times in a row before it finished. The Gateway or model may be timing out; try again later.`,
+                isRetryable: false,
+              }).toObject()
+              yield* sessions.updateMessage(handle.message)
+              yield* events.publish(Session.Event.Error, { sessionID, error: handle.message.error })
+              return "break" as const
+            }
             if (result === "compact") {
               yield* compaction.create({
                 sessionID,
