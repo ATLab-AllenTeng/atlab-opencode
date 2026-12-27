@@ -34,6 +34,8 @@ git merge vX.Y.Z
 git grep -n '\[atlab\]'          # 確認每個修改點都還在，對照 ATLAB_CHANGES.md
 ```
 
+根目錄 `README.md` 已改為公司版內容。merge 時若有衝突，執行 `git checkout --ours README.md && git add README.md` 保留公司版。
+
 同步後必做：
 
 1. `packages/opencode`、`packages/core`、`packages/tui` 各跑 `bun typecheck`；`packages/opencode` 跑 `bun test test/installation test/provider`，`packages/core` 跑 `bun test test/plugin/provider-opencode.test.ts`

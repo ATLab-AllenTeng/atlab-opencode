@@ -45,6 +45,10 @@ git grep -n '\[atlab\]'                                 # 列出全部程式修�
 - `packages/desktop/src/main/atlab-network.test.ts`（新增）：本機位址放行，外部與偽裝成本機的網址擋下
 - `packages/opencode/test/effect/runtime-flags.test.ts`：`disableLspDownload` 預期值改為一律 `true`
 
+文件調整：
+
+- `README.md`：整份改為公司版說明，原文會引導安裝官方版。同步 upstream 發生衝突時保留公司版。其他語言的 `README.*.md` 維持 upstream 原文，以減少衝突
+
 ## Upstream 已處理、不需修改
 
 | 項目 | 說明 |
