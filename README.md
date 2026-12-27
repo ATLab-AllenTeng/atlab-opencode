@@ -1,6 +1,6 @@
 # ATLab OpenCode
 
-[OpenCode](https://github.com/anomalyco/opencode) 的 ATLab 公司內部版本，供 KG FW/SW 團隊使用，包含終端機版（CLI/TUI）與 Windows 桌面版。對話與程式碼只送到公司的 KG LLM Gateway，不送到 opencode.ai 或其他 AI 服務。
+[OpenCode](https://github.com/anomalyco/opencode) 的 ATLab 版本，供公司內部團隊使用，包含終端機版（CLI/TUI）與 Windows 桌面版。對話與程式碼只送到公司的 LLM Gateway，不送到 opencode.ai 或其他 AI 服務。
 
 > [!IMPORTANT]
 > 請勿依照 OpenCode 官網、npm、Scoop、Chocolatey 或 Homebrew 的方式安裝，那些都是官方版，不受公司設定控管。公司版安裝檔只放在公司內部檔案伺服器，本 repo 不提供下載。
