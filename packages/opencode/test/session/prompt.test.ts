@@ -878,6 +878,72 @@ it.instance("loop continues when finish is unknown", () =>
   }),
 )
 
+const cutReplies = {
+  text: () => reply().text("partial"),
+  "tool call": () => reply().pendingTool("glob", { pattern: "**/*.ts" }),
+}
+
+for (const [name, cut] of Object.entries(cutReplies)) {
+  it.instance(`loop stops after three streams in a row are cut during ${name}`, () =>
+    Effect.gen(function* () {
+      const { llm } = yield* useServerConfig(providerCfg)
+      const prompt = yield* SessionPrompt.Service
+      const sessions = yield* Session.Service
+      const session = yield* sessions.create({
+        title: "Pinned",
+        permission: [{ permission: "*", pattern: "*", action: "allow" }],
+      })
+      yield* prompt.prompt({
+        sessionID: session.id,
+        agent: "build",
+        noReply: true,
+        parts: [{ type: "text", text: "hello" }],
+      })
+      yield* llm.push(cut(), cut(), cut())
+      yield* llm.text("must not be requested")
+
+      const result = yield* prompt.loop({ sessionID: session.id })
+      const stored = yield* MessageV2.get({ sessionID: session.id, messageID: result.info.id })
+      expect(yield* llm.calls).toBe(3)
+      expect(stored.info.role === "assistant" && stored.info.error).toMatchObject({
+        name: "APIError",
+        data: { message: expect.stringContaining("cut off 3 times in a row"), isRetryable: false },
+      })
+    }),
+  )
+}
+
+it.instance("loop restarts the cut stream count after a completed tool call", () =>
+  Effect.gen(function* () {
+    const { llm } = yield* useServerConfig(providerCfg)
+    const prompt = yield* SessionPrompt.Service
+    const sessions = yield* Session.Service
+    const session = yield* sessions.create({
+      title: "Pinned",
+      permission: [{ permission: "*", pattern: "*", action: "allow" }],
+    })
+    yield* prompt.prompt({
+      sessionID: session.id,
+      agent: "build",
+      noReply: true,
+      parts: [{ type: "text", text: "hello" }],
+    })
+    yield* llm.push(
+      reply().text("one"),
+      reply().text("two"),
+      reply().tool("glob", { pattern: "**/*.none" }),
+      reply().text("three"),
+      reply().text("four"),
+    )
+    yield* llm.text("done")
+
+    const result = yield* prompt.loop({ sessionID: session.id })
+    expect(yield* llm.calls).toBe(6)
+    expect(result.info.role === "assistant" && result.info.error).toBeUndefined()
+    expect(result.parts.some((part) => part.type === "text" && part.text === "done")).toBe(true)
+  }),
+)
+
 it.instance("glob tool keeps instance context during prompt runs", () =>
   Effect.gen(function* () {
     const { dir, llm } = yield* useServerConfig(providerCfg)
