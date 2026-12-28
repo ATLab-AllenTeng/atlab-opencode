@@ -23,7 +23,7 @@
 
 1. 向 IT 取得安裝檔、Gateway 網址與個人 key
 2. 先裝終端機版，再裝桌面版；桌面版使用終端機版部署的設定
-3. 開啟新的終端機，執行 `opencode models`，清單應只有 `kg-gateway/` 開頭的模型
+3. 開啟新的終端機，執行 `opencode models`，清單應只有自己公司 Gateway 的模型
 
 詳細步驟見[部署與安裝](atlab/README.md#部署與安裝windows)。key 每人一把，不共用，也不要貼到郵件、對話、截圖或 repo。
 

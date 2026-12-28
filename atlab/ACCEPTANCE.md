@@ -1,6 +1,15 @@
 # Windows 驗收清單
 
-每次發新版安裝包、或同步 upstream 之後，在測試機上照本清單跑一次。全部打勾才發佈。
+每次發新版安裝包、或同步 upstream 之後，在測試機上照本清單跑一次。全部打勾才發佈。KG 與 CPT 各跑一次，用各自的測試機、網址與 key。
+
+清單以 KG 為例。**CPT 電腦請替換**：
+
+| KG | CPT |
+|---|---|
+| `kg-gateway`、KG Gateway | `cpt-gateway`、CPT Gateway |
+| `KG_GATEWAY_URL`、`KG_GATEWAY_KEY` | `CPT_GATEWAY_URL`、`CPT_GATEWAY_KEY` |
+| `opencode.managed.example.jsonc` | `opencode.managed.cpt.example.jsonc` |
+| 預設模型 `model-router`（Model Router） | `gpt-5.1`（GPT-5.1） |
 
 **準備**
 
@@ -16,9 +25,13 @@
 **IT（以系統管理員開 PowerShell）**，在解壓後的資料夾：
 
 ```powershell
-Copy-Item .\opencode.managed.example.jsonc .\opencode.json
-powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -ManagedConfig .\opencode.json
+# KG 電腦
+powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -Company KG -ManagedConfig .\opencode.managed.example.jsonc
+# CPT 電腦
+powershell -ExecutionPolicy Bypass -File .\install-env.ps1 -Company CPT -ManagedConfig .\opencode.managed.cpt.example.jsonc
 ```
+
+KG 另外用舊做法跑一次（複製範本成 `opencode.json`，執行時不加 `-Company`），結果應相同。
 
 **工程師（一般帳號，若和 IT 不同人）**，在同一個資料夾：
 
@@ -45,6 +58,15 @@ opencode models                         # 只列出 kg-gateway/ 開頭的模型
 ```
 
 - [ ] 以上結果都符合註解
+- [ ] `C:\ProgramData\opencode\opencode.json` 的 `baseURL` 是自己公司的 Gateway 網址，不是 `{env:...}`
+- [ ] 沒有另一家公司的環境變數：`[Environment]::GetEnvironmentVariables("User").Keys -like "*_GATEWAY_*"` 只列出自己公司的兩個
+- [ ] 用一般帳號執行 `install-env.ps1 -Company <另一家>`：顯示設定不符並停止，`opencode models` 結果不變
+- [ ] CPT：`opencode models` 剛好是 `cpt-gateway/gpt-5.1` 和 `cpt-gateway/gpt-5.6-terra`，兩個都能完成一次讀檔任務
+
+**遷移（CPT，從舊的 KG 設定改過來）**：照 README 的「從 KG 設定改成 CPT」執行。
+
+- [ ] 個人設定檔的模型變成 `cpt-gateway/gpt-5.1`，旁邊有 `.bak` 備份，`KG_GATEWAY_*` 已移除
+- [ ] 舊對話還在；重選模型後可以繼續對話
 
 ## 2. 功能
 
@@ -108,6 +130,7 @@ opencode debug config | Select-String '"enabled_providers"|"share"|"autoupdate"|
 
 - [ ] `enabled_providers` 仍是 `kg-gateway`、`share` 為 `disabled`、`autoupdate` 為 `false`
 - [ ] `model` 變成 `kg-gateway/gpt-5.1`（專案可以選模型，這是預期行為）
+- [ ] 在同一個終端機執行 `$env:KG_GATEWAY_URL = "https://example.com/v1"` 後再問一題：仍正常回答（網址固定在 managed 設定檔）；測完關掉這個終端機
 
 測完刪掉這個 `opencode.json`。
 
