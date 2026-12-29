@@ -1,0 +1,52 @@
+// ATLab 公司版 OpenCode managed 設定範本：CPT 電腦用（KG 電腦用 opencode.managed.example.jsonc）
+//
+// 這是「沒有真值」的範本，可以放在 public repo。install-env.ps1 -Company CPT -ManagedConfig 部署時，
+// 會把 baseURL 的佔位符換成實際網址，只寫進該電腦的 managed 設定檔；key 仍讀每位使用者的環境變數。
+//
+// 部署位置與優先權同 KG 版：C:\ProgramData\opencode\opencode.json，最後載入、優先權最高。
+// 預設模型不寫在這裡，由 opencode.user.cpt.json 提供，使用者可以覆蓋。
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // 只允許 CPT Gateway 一個 provider（陣列整個取代，使用者無法追加）
+  "enabled_providers": ["cpt-gateway"],
+
+  "provider": {
+    "cpt-gateway": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "CPT Gateway",
+      "options": {
+        // OpenAI 相容端點，以 /v1 結尾；實際值不進 repo
+        "baseURL": "{env:CPT_GATEWAY_URL}",
+        "apiKey": "{env:CPT_GATEWAY_KEY}"
+      },
+      // token 上限來自公開規格與 Gateway 設定，沒有實測
+      "models": {
+        "gpt-5.1": {
+          "name": "GPT-5.1",
+          "tool_call": true,
+          "reasoning": true,
+          // 這個模型預設不推理，必須明確指定；上限是 high
+          "options": { "reasoningEffort": "medium" },
+          "limit": { "context": 400000, "input": 272000, "output": 128000 }
+        },
+        // 帶工具時 Gateway 會關掉推理。實際可輸入約 922K，但超過 272K 會加價，所以讓對話在 272K 前自動壓縮
+        "gpt-5.6-terra": {
+          "name": "GPT-5.6 Terra",
+          "tool_call": true,
+          "limit": { "context": 400000, "input": 272000, "output": 128000 }
+        }
+        // 暫不列入：model-router（可能已停用，未確認）、gpt-4o-mini（會轉到 model-router）、o4-mini 與 gpt-4.1（未實測）
+        // 不列入：Kimi-K2.6 系列（已退役）、*-pool-N（單一節點）、text-embedding-3-large（非對話模型）、gpt-6.1-terra（CPT 沒有）
+      }
+    }
+  },
+
+  "share": "disabled",
+  "autoupdate": false,
+
+  "permission": {
+    // 模型自行抓外部網址前一律詢問（網址參數可能夾帶內容）
+    "webfetch": "ask"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "cpt-gateway/gpt-5.1",
+  "small_model": "cpt-gateway/gpt-5.1"
+}
